@@ -1,0 +1,74 @@
+<main class="login-shell">
+  <aside class="brand-panel" aria-label="BarberApp">
+    <div class="brand-mark"><span class="pole" aria-hidden="true"></span> BARBER <strong>APP</strong></div>
+    <div class="brand-copy">
+      <p class="kicker">Corte, agenda y equipo</p>
+      <h1>Tu silla.<br />Tu ciudad.</h1>
+    </div>
+    <p class="brand-foot">Una cuenta. Dos formas de entrar.</p>
+  </aside>
+
+  <section class="access-panel" aria-labelledby="login-title">
+    <div class="session-switch" aria-label="Tipo de acceso">
+      <button type="button" [class.active]="sessionType() === 'user'"
+        [attr.aria-pressed]="sessionType() === 'user'" (click)="selectSession('user')">Usuario</button>
+      <button type="button" [class.active]="sessionType() === 'barbershop'"
+        [attr.aria-pressed]="sessionType() === 'barbershop'" (click)="selectSession('barbershop')">Barbería</button>
+    </div>
+
+    <div class="access-content">
+      @if (successRole()) {
+        <section class="success-panel" role="status">
+          <p class="eyebrow">Acceso confirmado</p>
+          <h2 id="login-title">Sesión iniciada</h2>
+          <p>Entrarás como <strong>{{ successRole() }}</strong>.</p>
+        </section>
+      } @else {
+        <header>
+          <p class="eyebrow">{{ sessionType() === 'user' ? 'Acceso personal' : 'Administración' }}</p>
+          <h2 id="login-title">{{ sessionType() === 'user' ? 'Bienvenido de nuevo' : 'Acceso de barbería' }}</h2>
+          <p>{{ sessionType() === 'user' ? 'Reserva tus cortes y gestiona tus citas.' : 'Ingresa con una cuenta que tenga acceso SuperAdmin.' }}</p>
+        </header>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label>
+            <span>Correo electrónico</span>
+            <input type="email" formControlName="email" autocomplete="email" placeholder="nombre@correo.com" />
+          </label>
+          <label>
+            <span>Contraseña</span>
+            <input type="password" formControlName="password" autocomplete="current-password" placeholder="Tu contraseña" />
+          </label>
+          @if (errorMessage()) {
+            <p class="form-message" role="alert">{{ errorMessage() }}</p>
+          }
+          <button class="primary-button" type="submit" [disabled]="isLoading()">
+            {{ isLoading() ? 'Comprobando...' : 'Entrar' }}
+          </button>
+        </form>
+
+        @if (availableRoles().length >= 2) {
+          <form class="role-picker" [formGroup]="roleForm" (ngSubmit)="completeRoleSelection()">
+            <label>
+              <span>Tu cuenta tiene varios roles</span>
+              <select formControlName="role">
+                <option value="">Selecciona cómo entrar</option>
+                @for (role of availableRoles(); track role) {
+                  <option [value]="role">{{ role }}</option>
+                }
+              </select>
+            </label>
+            <button class="secondary-button" type="submit">Continuar con este rol</button>
+          </form>
+        }
+
+        @if (sessionType() === 'user') {
+          <nav class="auth-links" aria-label="Opciones de usuario">
+            <a routerLink="/register">Crear una cuenta</a>
+            <a routerLink="/reset-password">Olvidé mi contraseña</a>
+          </nav>
+        }
+      }
+    </div>
+  </section>
+</main>
