@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Auth } from '../../core/services/auth';
 
@@ -13,6 +13,7 @@ import { Auth } from '../../core/services/auth';
 })
 export class LoginComponent {
   private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
 
   readonly sessionType = signal<'user' | 'barbershop'>('user');
@@ -56,6 +57,7 @@ export class LoginComponent {
         next: (response) => {
           localStorage.setItem('barber_access_token', response.accessToken);
           localStorage.setItem('barber_refresh_token', response.refreshToken);
+          this.storeIdentityClaims(response.accessToken);
           this.resolveUserRole(response.accessToken);
         },
         error: (error: HttpErrorResponse) => {
@@ -144,10 +146,34 @@ export class LoginComponent {
     return role.replace(/[^a-z]/gi, '').toLowerCase() === 'superadmin';
   }
 
+  private storeIdentityClaims(accessToken: string): void {
+    try {
+      const payload = accessToken.split('.')[1];
+      const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = decodeURIComponent(
+        atob(normalized)
+          .split('')
+          .map((character) => `%${character.charCodeAt(0).toString(16).padStart(2, '0')}`)
+          .join(''),
+      );
+      const claims = JSON.parse(decoded) as Record<string, unknown>;
+      const ownerId =
+        claims['sub'] ??
+        claims['nameid'] ??
+        claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+      if (typeof ownerId === 'string') localStorage.setItem('barber_owner_id', ownerId);
+    } catch {
+      localStorage.removeItem('barber_owner_id');
+    }
+  }
+
   private completeLogin(role: string): void {
     localStorage.setItem('barber_selected_role', role);
     sessionStorage.setItem('barber_session_type', this.sessionType());
     this.successRole.set(role);
+    if (role === 'SuperAdmin') {
+      void this.router.navigate(['/admin']);
+    }
   }
 
   private apiError(error: HttpErrorResponse, fallback = 'No se pudo completar la solicitud.') {

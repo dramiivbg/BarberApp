@@ -23,5 +23,12 @@ export const routes: Routes = [
         (component) => component.ResetPasswordComponent,
       ),
   },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./features/admin/dashboard.component').then(
+        (component) => component.DashboardComponent,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];
