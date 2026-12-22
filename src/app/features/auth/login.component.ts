@@ -80,11 +80,12 @@ export class LoginComponent {
 
     if (this.sessionType() === 'barbershop') {
       const isSuperAdmin = roles.some(this.isSuperAdminRole);
-      if (!isSuperAdmin) {
-        this.errorMessage.set('Este acceso es exclusivo para cuentas con rol SuperAdmin.');
+      const isAdmin = roles.some(this.isAdminRole);
+      if (!isSuperAdmin && !isAdmin) {
+        this.errorMessage.set('Este acceso es exclusivo para cuentas con rol SuperAdmin o Administrador.');
         return;
       }
-      this.completeLogin('SuperAdmin');
+      this.completeLogin(isSuperAdmin ? 'SuperAdmin' : 'Admin');
       return;
     }
 
@@ -146,6 +147,11 @@ export class LoginComponent {
     return role.replace(/[^a-z]/gi, '').toLowerCase() === 'superadmin';
   }
 
+  private isAdminRole(role: string): boolean {
+    const normalized = role.replace(/[^a-z]/gi, '').toLowerCase();
+    return normalized === 'admin' || normalized === 'administrator' || normalized === 'administrador';
+  }
+
   private storeIdentityClaims(accessToken: string): void {
     try {
       const payload = accessToken.split('.')[1];
@@ -171,7 +177,7 @@ export class LoginComponent {
     localStorage.setItem('barber_selected_role', role);
     sessionStorage.setItem('barber_session_type', this.sessionType());
     this.successRole.set(role);
-    if (role === 'SuperAdmin') {
+    if (this.isSuperAdminRole(role) || this.isAdminRole(role)) {
       void this.router.navigate(['/admin']);
     }
   }

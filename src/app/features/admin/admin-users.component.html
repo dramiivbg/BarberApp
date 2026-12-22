@@ -1,0 +1,134 @@
+<section class="admin-workspace">
+  <div class="admin-heading">
+    <div>
+      <p>{{ isSuperAdmin() ? 'Administradores' : 'Mi perfil' }}</p>
+      <h2>{{ isSuperAdmin() ? 'Gestión de cuentas' : 'Mi cuenta' }}</h2>
+    </div>
+    @if (isSuperAdmin()) {
+      <button type="button" class="add-button compact-action" (click)="startCreateAdmin()">Nuevo administrador</button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <p class="form-message" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isFormOpen()) {
+    <div class="form-panel">
+      <div class="form-panel-heading">
+        <div>
+          <span>Formulario</span>
+          <h3>{{ editingAdminId() ? 'Editar administrador' : 'Crear administrador' }}</h3>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar formulario" (click)="cancelAdminEdit()">×</button>
+      </div>
+      <form class="admin-form" [formGroup]="adminForm" (ngSubmit)="saveAdmin()">
+        <label><span>Nombre</span><input formControlName="userName" /></label>
+        <label><span>Correo</span><input type="email" formControlName="email" /></label>
+        <label><span>Teléfono</span><input formControlName="phoneNumber" /></label>
+        @if (!editingAdminId()) {
+          <label><span>Contraseña</span><input type="password" formControlName="password" /></label>
+          <label><span>Confirmar contraseña</span><input type="password" formControlName="confirmPassword" /></label>
+        } @else {
+          <label><span>Nueva contraseña (opcional)</span><input type="password" formControlName="password" /></label>
+          <label><span>Confirmar contraseña</span><input type="password" formControlName="confirmPassword" /></label>
+        }
+        <div class="admin-form-actions">
+          <button type="submit" class="add-button" [disabled]="isSavingAdmin()">
+            {{ isSavingAdmin() ? 'Guardando...' : (editingAdminId() ? 'Guardar cambios' : 'Crear administrador') }}
+          </button>
+          <button type="button" class="secondary-button" (click)="cancelAdminEdit()">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="list-toolbar">
+    <div>
+      <strong>{{ filteredAdmins().length }}</strong>
+      <span>{{ filteredAdmins().length === 1 ? 'usuario encontrado' : 'usuarios encontrados' }}</span>
+    </div>
+    @if (isSuperAdmin()) {
+      <label class="search-box">
+        <span>Buscar</span>
+        <input
+          type="search"
+          placeholder="Nombre, correo o teléfono"
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+        @if (searchTerm()) {
+          <button type="button" aria-label="Limpiar búsqueda" (click)="clearSearch()">×</button>
+        }
+      </label>
+    }
+  </div>
+
+  @if (isLoading()) {
+    <div class="empty-state"><span class="spinner"></span><p>Cargando usuarios...</p></div>
+  } @else if (filteredAdmins().length === 0) {
+    <div class="empty-state">
+      <strong>Sin resultados</strong>
+      <p>{{ searchTerm() ? 'No hay usuarios que coincidan con la búsqueda.' : 'Aún no hay usuarios registrados.' }}</p>
+      @if (searchTerm()) {
+        <button type="button" class="secondary-button" (click)="clearSearch()">Limpiar búsqueda</button>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Contacto</th>
+            <th>Estado</th>
+            <th class="actions-heading">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (admin of filteredAdmins(); track admin.id) {
+            <tr>
+              <td data-label="Usuario">
+                <div class="user-cell">
+                  <span class="avatar">{{ initials(admin) }}</span>
+                  <div>
+                    <strong>{{ admin.userName }}</strong>
+                    <small>{{ admin.roles.join(', ') || 'Administrador' }}</small>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Contacto">
+                <div class="contact-cell">
+                  <span>{{ admin.email }}</span>
+                  @if (admin.phoneNumber) {
+                    <small>{{ admin.phoneNumber }}</small>
+                  }
+                </div>
+              </td>
+              <td data-label="Estado">
+                <span class="status" [class.inactive]="!admin.isActive">
+                  <span></span>{{ admin.isActive ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td data-label="Acciones">
+                <div class="admin-actions">
+                  <button type="button" class="secondary-button" (click)="startEditAdmin(admin)">Editar</button>
+                  @if (isSuperAdmin()) {
+                    <button
+                      type="button"
+                      class="status-button"
+                      [class.activate]="!admin.isActive"
+                      (click)="setAdminStatus(admin)"
+                    >
+                      {{ admin.isActive ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

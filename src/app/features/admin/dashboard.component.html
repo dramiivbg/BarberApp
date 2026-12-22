@@ -5,93 +5,159 @@
   </header>
 
   <section class="workspace">
-    <aside class="shop-list">
-      <div class="section-heading">
-        <p>Mis barberías</p>
-        <span>{{ shops().length }}</span>
-      </div>
+    <nav class="side-menu" aria-label="Navegación del panel">
+      <p>Panel</p>
+      <button
+        type="button"
+        [class.active]="activePanel() === 'shops'"
+        (click)="selectPanel('shops')"
+      >
+        <span>Barberías y sucursales</span>
+      </button>
+      <button
+        type="button"
+        [class.active]="activePanel() === 'users'"
+        (click)="selectPanel('users')"
+      >
+        <span>Administradores</span>
+      </button>
+    </nav>
 
-      @if (isLoading()) {
-        <p class="muted">Cargando barberías...</p>
-      }
+    <section class="panel-content">
+      @if (activePanel() === 'users') {
+        <app-admin-users></app-admin-users>
+      } @else {
+        <div class="operations-grid">
+          <aside class="shop-list">
+            <div class="section-heading">
+              <p>Mis barberías</p>
+              <span>{{ shops().length }}</span>
+            </div>
 
-      @for (shop of shops(); track shop.id) {
-        <button
-          type="button"
-          class="shop-item"
-          [class.active]="selectedShopId() === shop.id"
-          (click)="selectShop(shop.id)"
-        >
-          <strong>{{ shop.name }}</strong>
-          <span>{{ shop.email }}</span>
-        </button>
-      }
+            @if (isLoading()) {
+              <p class="muted">Cargando barberías...</p>
+            }
 
-      @if (!isLoading() && shops().length === 0) {
-        <p class="muted">Aún no tienes barberías registradas.</p>
-      }
-
-      <form class="compact-form" [formGroup]="shopForm" (ngSubmit)="createShop()">
-        <h2>Nueva barbería</h2>
-        <label><span>Nombre</span><input formControlName="name" /></label>
-        <label><span>Correo</span><input type="email" formControlName="email" /></label>
-        <label><span>Descripción</span><input formControlName="description" /></label>
-        <button type="submit" class="add-button">Crear barbería</button>
-      </form>
-    </aside>
-
-    <section class="branch-workspace">
-      @if (selectedShopId() !== null) {
-        <div class="workspace-heading">
-          <div>
-            <p>Sucursal activa</p>
-            @if (selectedBranchId()) {
-              @for (branch of shopBranches(); track branch.id) {
-                @if (branch.id === selectedBranchId()) {
-                  <h1>{{ branch.address }}</h1>
+            @for (shop of shops(); track shop.id) {
+              <article class="shop-item" [class.active]="selectedShopId() === shop.id" [class.editing]="editingShopId() === shop.id">
+                @if (editingShopId() === shop.id) {
+                <form class="shop-edit-card" [formGroup]="shopEditForm" (ngSubmit)="updateShop(shop)">
+                  <div class="card-edit-heading">
+                    <strong>Editar barbería</strong>
+                    <button type="button" class="card-close" (click)="cancelEditShop()">×</button>
+                  </div>
+                  <label><span>Nombre</span><input formControlName="name" /></label>
+                  <label><span>Correo</span><input type="email" formControlName="email" /></label>
+                  <label><span>Descripción</span><input formControlName="description" /></label>
+                  <div class="card-actions">
+                    <button type="submit" class="card-save">Guardar</button>
+                    <button type="button" class="card-cancel" (click)="cancelEditShop()">Cancelar</button>
+                  </div>
+                </form>
+                } @else {
+                  <button type="button" class="shop-select" (click)="selectShop(shop.id)">
+                    <strong>{{ shop.name }}</strong>
+                    <span>{{ shop.email }}</span>
+                  </button>
+                  <button type="button" class="card-edit-button" (click)="startEditShop(shop)">Editar</button>
                 }
+                </article>
+            }
+
+            @if (!isLoading() && shops().length === 0) {
+              <p class="muted">Aún no tienes barberías registradas.</p>
+            }
+
+            <form class="compact-form" [formGroup]="shopForm" (ngSubmit)="createShop()">
+              <h2>Nueva barbería</h2>
+              <label><span>Nombre</span><input formControlName="name" /></label>
+              <label><span>Correo</span><input type="email" formControlName="email" /></label>
+              <label><span>Descripción</span><input formControlName="description" /></label>
+              <button type="submit" class="add-button">Crear barbería</button>
+            </form>
+          </aside>
+
+          <section class="branch-workspace">
+            @if (selectedShopId() !== null) {
+              <div class="workspace-heading">
+                <div>
+                  <p>Sucursal activa</p>
+                  @if (selectedBranchId()) {
+                    @for (branch of shopBranches(); track branch.id) {
+                      @if (branch.id === selectedBranchId()) {
+                        <h1>{{ branch.address }}</h1>
+                      }
+                    }
+                  } @else {
+                    <h1>Sin sucursales</h1>
+                  }
+                </div>
+              </div>
+
+              <div class="branch-grid">
+                @for (branch of shopBranches(); track branch.id) {
+                  <article
+                    class="branch-card"
+                    [class.active]="selectedBranchId() === branch.id"
+                    [class.editing]="editingBranchId() === branch.id"
+                  >
+                  @if (editingBranchId() === branch.id) {
+                    <form class="branch-edit-card" [formGroup]="branchEditForm" (ngSubmit)="updateBranch(branch)">
+                      <div class="card-edit-heading">
+                        <strong>Editar sucursal</strong>
+                        <button type="button" class="card-close" (click)="cancelEditBranch()">×</button>
+                      </div>
+                      <label><span>Dirección</span><input formControlName="address" /></label>
+                      <label><span>Ciudad</span><input formControlName="city" /></label>
+                      <label><span>Teléfono</span><input formControlName="phoneNumber" /></label>
+                      <label class="card-checkbox">
+                        <input type="checkbox" formControlName="isMainBranch" />
+                        <span>Principal</span>
+                      </label>
+                      <div class="card-actions">
+                        <button type="submit" class="card-save">Guardar</button>
+                        <button type="button" class="card-cancel" (click)="cancelEditBranch()">Cancelar</button>
+                      </div>
+                    </form>
+                  } @else {
+                      <button type="button" class="branch-select" (click)="selectBranch(branch.id)">
+                        <span class="branch-status">{{ branch.isMainBranch ? 'Principal' : 'Sucursal' }}</span>
+                        <strong>{{ branch.address }}</strong>
+                        <span>{{ branch.city }} · {{ branch.phoneNumber }}</span>
+                      </button>
+                      <button type="button" class="card-edit-button branch-edit" (click)="startEditBranch(branch)">Editar</button>
+                  }
+                  </article>
+                }
+              </div>
+
+              <form class="branch-form" [formGroup]="branchForm" (ngSubmit)="createBranch()">
+                <h2>Agregar sucursal</h2>
+                <label><span>Dirección</span><input formControlName="address" /></label>
+                <label><span>Ciudad</span><input formControlName="city" /></label>
+                <label><span>Teléfono</span><input formControlName="phoneNumber" /></label>
+                <label class="checkbox-row">
+                  <input type="checkbox" formControlName="isMainBranch" />
+                  <span>Usar como sucursal principal</span>
+                </label>
+                <button type="submit" class="add-button">Crear sucursal</button>
+              </form>
+
+              @if (selectedBranchId() !== null) {
+                <app-branch-management [branchId]="selectedBranchId()"></app-branch-management>
               }
             } @else {
-              <h1>Sin sucursales</h1>
+              <div class="empty-state">
+                <h1>Primero crea una barbería</h1>
+                <p>Después podrás agregar sus sucursales y elegir una como principal.</p>
+              </div>
             }
-          </div>
-        </div>
 
-        <div class="branch-grid">
-          @for (branch of shopBranches(); track branch.id) {
-            <button
-              type="button"
-              class="branch-card"
-              [class.active]="selectedBranchId() === branch.id"
-              (click)="selectBranch(branch.id)"
-            >
-              <span class="branch-status">{{ branch.isMainBranch ? 'Principal' : 'Sucursal' }}</span>
-              <strong>{{ branch.address }}</strong>
-              <span>{{ branch.city }} · {{ branch.phoneNumber }}</span>
-            </button>
-          }
+            @if (errorMessage()) {
+              <p class="form-message" role="alert">{{ errorMessage() }}</p>
+            }
+          </section>
         </div>
-
-        <form class="branch-form" [formGroup]="branchForm" (ngSubmit)="createBranch()">
-          <h2>Agregar sucursal</h2>
-          <label><span>Dirección</span><input formControlName="address" /></label>
-          <label><span>Ciudad</span><input formControlName="city" /></label>
-          <label><span>Teléfono</span><input formControlName="phoneNumber" /></label>
-          <label class="checkbox-row">
-            <input type="checkbox" formControlName="isMainBranch" />
-            <span>Usar como sucursal principal</span>
-          </label>
-          <button type="submit" class="add-button">Crear sucursal</button>
-        </form>
-      } @else {
-        <div class="empty-state">
-          <h1>Primero crea una barbería</h1>
-          <p>Después podrás agregar sus sucursales y elegir una como principal.</p>
-        </div>
-      }
-
-      @if (errorMessage()) {
-        <p class="form-message" role="alert">{{ errorMessage() }}</p>
       }
     </section>
   </section>

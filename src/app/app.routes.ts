@@ -1,4 +1,17 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+
+const adminRouteGuard: CanActivateFn = () => {
+  const role = (localStorage.getItem('barber_selected_role') ?? '')
+    .replace(/[^a-z]/gi, '')
+    .toLowerCase();
+
+  if (role === 'superadmin' || role === 'admin' || role === 'administrator' || role === 'administrador') {
+    return true;
+  }
+
+  return inject(Router).createUrlTree(['/login']);
+};
 
 export const routes: Routes = [
   {
@@ -25,6 +38,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    canActivate: [adminRouteGuard],
     loadComponent: () =>
       import('./features/admin/dashboard.component').then(
         (component) => component.DashboardComponent,

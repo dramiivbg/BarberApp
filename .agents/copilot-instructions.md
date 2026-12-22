@@ -6,6 +6,7 @@
 - Diseña para iOS y Android, con modo oscuro y safe areas.
 - Si una guía de Angular choca con Ionic (navegación, componentes), sigue la forma de Ionic.
 - Antes de crear o cambiar cualquier interfaz, lee la skill frontend-design.
+- La aplicacion debe de ser responsive tanto para telefonos, como para tablets y portatiles
 
 
 # PWA

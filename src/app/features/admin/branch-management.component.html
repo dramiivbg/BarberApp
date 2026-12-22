@@ -1,0 +1,240 @@
+<section class="branch-management">
+  <div class="management-heading">
+    <div>
+      <p>Gestión de sucursal</p>
+      <h2>Operaciones</h2>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+    <p class="success-message" role="status">{{ successMessage() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="form-message" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div class="management-tabs" role="tablist">
+    <button type="button" [class.active]="activeTab() === 'barbers'" (click)="selectTab('barbers')">
+      Barberos <span>{{ barbers().length }}</span>
+    </button>
+    <button type="button" [class.active]="activeTab() === 'cuts'" (click)="selectTab('cuts')">
+      Cortes <span>{{ cuts().length }}</span>
+    </button>
+    <button type="button" [class.active]="activeTab() === 'hours'" (click)="selectTab('hours')">
+      Horarios <span>{{ hours().length }}</span>
+    </button>
+  </div>
+
+  @if (isLoading()) {
+    <p class="loading">Cargando información...</p>
+  } @else {
+    @if (activeTab() === 'barbers') {
+      <div class="barbers-toolbar">
+        <div>
+          <strong>{{ barbers().length }}</strong>
+          <span>{{ barbers().length === 1 ? 'barbero registrado' : 'barberos registrados' }}</span>
+        </div>
+        <button type="button" class="add-button" (click)="openCreateBarberModal()">Crear barbero</button>
+      </div>
+      <div class="management-layout">
+        <form class="management-form" [formGroup]="barberForm" (ngSubmit)="createBarber()">
+          <h3>Agregar barbero</h3>
+          <label>
+            <span>Usuario</span>
+            <select formControlName="userId">
+              <option value="">Selecciona un usuario</option>
+              @for (user of users(); track user.id) {
+                <option [value]="user.id">{{ user.userName }} · {{ user.email }}</option>
+              }
+            </select>
+          </label>
+          <button type="submit" class="add-button">Agregar barbero</button>
+        </form>
+        <div class="management-list">
+          @if (barbers().length === 0) {
+            <p class="muted">No hay barberos asignados a esta sucursal.</p>
+          } @else {
+            @for (barber of barbers(); track barber.id) {
+              <article>
+                <div>
+                  <strong>{{ barber.userName }}</strong>
+                  <span>{{ barber.userEmail }}</span>
+                </div>
+                <button type="button" class="delete-button" (click)="deleteBarber(barber)">Eliminar</button>
+              </article>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @if (activeTab() === 'cuts') {
+      <div class="management-layout">
+        <form class="management-form" [formGroup]="cutForm" (ngSubmit)="createCut()">
+          <h3>Crear corte</h3>
+          <label><span>Nombre</span><input formControlName="name" /></label>
+          <label><span>Descripción</span><textarea formControlName="description"></textarea></label>
+          <label><span>Precio</span><input type="number" min="1" formControlName="price" /></label>
+          <button type="submit" class="add-button">Crear corte</button>
+        </form>
+        <div class="management-list">
+          @if (cuts().length === 0) {
+            <p class="muted">No hay cortes registrados para esta sucursal.</p>
+          } @else {
+            @for (cut of cuts(); track cut.id) {
+              <article class="management-item" [class.editing]="editingCutId() === cut.id">
+                @if (editingCutId() === cut.id) {
+                  <form class="item-edit-form" [formGroup]="cutEditForm" (ngSubmit)="updateCut(cut)">
+                    <label><span>Nombre</span><input formControlName="name" /></label>
+                    <label><span>Descripción</span><textarea formControlName="description"></textarea></label>
+                    <label><span>Precio</span><input type="number" min="1" formControlName="price" /></label>
+                    <div class="item-actions">
+                      <button type="submit" class="save-button">Guardar</button>
+                      <button type="button" class="secondary-button" (click)="cancelEditCut()">Cancelar</button>
+                    </div>
+                  </form>
+                } @else {
+                <div>
+                  <strong>{{ cut.name }}</strong>
+                  <span>{{ cut.description }}</span>
+                  <b>${{ cut.price }}</b>
+                </div>
+                <div class="item-actions">
+                  <button type="button" class="edit-button" (click)="startEditCut(cut)">Editar</button>
+                  <button type="button" class="delete-button" (click)="deleteCut(cut)">Eliminar</button>
+                </div>
+                }
+              </article>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @if (activeTab() === 'hours') {
+      <div class="management-layout">
+        <form class="management-form" [formGroup]="hoursForm" (ngSubmit)="createHours()">
+          <h3>Crear horario</h3>
+          <label>
+            <span>Día</span>
+            <select formControlName="dayOfWeek">
+              <option value="">Selecciona un día</option>
+              @for (day of days; track day) {
+                <option [value]="day">{{ dayLabels[day] }}</option>
+              }
+            </select>
+          </label>
+          <div class="time-grid">
+            <label><span>Apertura</span><input type="time" formControlName="startTime" /></label>
+            <label><span>Cierre</span><input type="time" formControlName="endTime" /></label>
+            <label><span>Inicio de descanso</span><input type="time" formControlName="breakStartTime" /></label>
+            <label><span>Fin de descanso</span><input type="time" formControlName="breakEndTime" /></label>
+          </div>
+          <button type="submit" class="add-button">Crear horario</button>
+        </form>
+        <div class="management-list">
+          @if (hours().length === 0) {
+            <p class="muted">No hay horarios registrados para esta sucursal.</p>
+          } @else {
+            @for (item of hours(); track item.id) {
+              <article class="management-item" [class.editing]="editingHoursId() === item.id">
+                @if (editingHoursId() === item.id) {
+                  <form class="item-edit-form" [formGroup]="hoursEditForm" (ngSubmit)="updateHours(item)">
+                    <label>
+                      <span>Día</span>
+                      <select formControlName="dayOfWeek">
+                        @for (day of days; track day) {
+                          <option [value]="day">{{ dayLabels[day] }}</option>
+                        }
+                      </select>
+                    </label>
+                    <div class="time-grid">
+                      <label><span>Apertura</span><input type="time" formControlName="startTime" /></label>
+                      <label><span>Cierre</span><input type="time" formControlName="endTime" /></label>
+                      <label><span>Inicio de descanso</span><input type="time" formControlName="breakStartTime" /></label>
+                      <label><span>Fin de descanso</span><input type="time" formControlName="breakEndTime" /></label>
+                    </div>
+                    <div class="item-actions">
+                      <button type="submit" class="save-button">Guardar</button>
+                      <button type="button" class="secondary-button" (click)="cancelEditHours()">Cancelar</button>
+                    </div>
+                  </form>
+                } @else {
+                <div>
+                  <strong>{{ item.dayOfWeek }}</strong>
+                  <span>{{ item.startTime }} - {{ item.endTime }}</span>
+                  @if (item.breakStartTime && item.breakEndTime) {
+                    <small>Descanso: {{ item.breakStartTime }} - {{ item.breakEndTime }}</small>
+                  }
+                </div>
+                <div class="item-actions">
+                  <button type="button" class="edit-button" (click)="startEditHours(item)">Editar</button>
+                  <button type="button" class="delete-button" (click)="deleteHours(item)">Eliminar</button>
+                </div>
+                }
+              </article>
+            }
+          }
+        </div>
+      </div>
+    }
+  }
+
+  @if (isBarberModalOpen()) {
+    <div class="modal-backdrop" role="presentation" (click)="closeCreateBarberModal()">
+      <section
+        class="modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-barber-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-heading">
+          <div>
+            <p>Nuevo barbero</p>
+            <h2 id="create-barber-title">Datos del usuario</h2>
+          </div>
+          <button
+            type="button"
+            class="modal-close"
+            aria-label="Cerrar"
+            [disabled]="isCreatingBarber()"
+            (click)="closeCreateBarberModal()"
+          >×</button>
+        </div>
+
+        <form class="modal-form" [formGroup]="newBarberForm" (ngSubmit)="createBarberFromUser()">
+          <label>
+            <span>Nombre completo</span>
+            <input formControlName="userName" autocomplete="name" />
+          </label>
+          <label>
+            <span>Correo electrónico</span>
+            <input type="email" formControlName="email" autocomplete="email" />
+          </label>
+          <label>
+            <span>Teléfono</span>
+            <input type="tel" formControlName="phoneNumber" autocomplete="tel" />
+          </label>
+          <div class="modal-password-grid">
+            <label>
+              <span>Contraseña</span>
+              <input type="password" formControlName="password" autocomplete="new-password" />
+            </label>
+            <label>
+              <span>Confirmar contraseña</span>
+              <input type="password" formControlName="confirmPassword" autocomplete="new-password" />
+            </label>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="secondary-button" [disabled]="isCreatingBarber()" (click)="closeCreateBarberModal()">Cancelar</button>
+            <button type="submit" class="add-button" [disabled]="isCreatingBarber()">
+              {{ isCreatingBarber() ? 'Creando...' : 'Crear usuario y barbero' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</section>
