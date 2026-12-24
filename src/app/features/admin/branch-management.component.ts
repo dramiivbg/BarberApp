@@ -6,12 +6,14 @@ import Swal from 'sweetalert2';
 import { Barber } from '../../core/services/barber';
 import { Cut } from '../../core/services/cut';
 import { WorksHour } from '../../core/services/works-hour';
+import { Reservation } from '../../core/services/reservation';
 import { User } from '../../core/services/user';
 import {
   BarberResponse,
   CutResponse,
   UserResponse,
   WorksHourResponse,
+  ReservationResponse,
 } from '../../core/models/api.model';
 
 @Component({
@@ -27,13 +29,16 @@ export class BranchManagementComponent {
   private readonly barberApi = inject(Barber);
   private readonly cutApi = inject(Cut);
   private readonly worksHourApi = inject(WorksHour);
+  private readonly reservationApi = inject(Reservation);
   private readonly userApi = inject(User);
   private readonly formBuilder = inject(FormBuilder);
 
-  readonly activeTab = signal<'barbers' | 'cuts' | 'hours'>('barbers');
+  readonly activeTab = signal<'barbers' | 'cuts' | 'hours' | 'reservations'>('barbers');
+  readonly isSuperAdmin = signal(false);
   readonly barbers = signal<BarberResponse[]>([]);
   readonly cuts = signal<CutResponse[]>([]);
   readonly hours = signal<WorksHourResponse[]>([]);
+  readonly reservations = signal<ReservationResponse[]>([]);
   readonly users = signal<UserResponse[]>([]);
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
@@ -90,6 +95,11 @@ export class BranchManagementComponent {
   };
 
   constructor() {
+    const role = (localStorage.getItem('barber_selected_role') ?? '')
+      .replace(/[^a-z]/gi, '')
+      .toLowerCase();
+    this.isSuperAdmin.set(role === 'superadmin');
+    if (!this.isSuperAdmin()) this.activeTab.set('cuts');
     effect(() => {
       const branchId = this.branchId();
       if (branchId !== null) this.loadBranchData(branchId);
@@ -97,7 +107,7 @@ export class BranchManagementComponent {
     });
   }
 
-  selectTab(tab: 'barbers' | 'cuts' | 'hours'): void {
+  selectTab(tab: 'barbers' | 'cuts' | 'hours' | 'reservations'): void {
     this.activeTab.set(tab);
   }
 
@@ -228,6 +238,7 @@ export class BranchManagementComponent {
           breakEndTime: '',
         });
         this.loadHours(branchId);
+        this.loadReservations(branchId);
       },
       error: (error: HttpErrorResponse) => this.failAction(error),
     });
@@ -351,6 +362,36 @@ export class BranchManagementComponent {
     });
   }
 
+  confirmReservation(reservation: ReservationResponse): void {
+    this.reservationApi.confirm(reservation.id).subscribe({
+      next: () => {
+        this.finishAction('Reserva confirmada correctamente.');
+        this.loadReservations(reservation.branchId);
+      },
+      error: (error: HttpErrorResponse) => this.failAction(error),
+    });
+  }
+
+  reservationStatus(reservation: ReservationResponse): string {
+    if (reservation.isCancelled) return 'Cancelada';
+    if (reservation.isCompleted) return 'Completada';
+    if (reservation.isConfirmed) return 'Confirmada';
+    return 'Pendiente';
+  }
+
+  reservationDateLabel(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('es-CO', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(date);
+  }
+
+  barberName(barberId: number): string {
+    return this.barbers().find((barber) => barber.id === barberId)?.userName ?? 'No asignado';
+  }
+
   private loadBranchData(branchId: number): void {
     this.errorMessage.set('');
     this.successMessage.set('');
@@ -358,6 +399,7 @@ export class BranchManagementComponent {
     this.loadBarbers(branchId);
     this.loadCuts(branchId);
     this.loadHours(branchId);
+    this.loadReservations(branchId);
     this.userApi.getAll(undefined, 1, 100).subscribe({
       next: (page) => this.users.set(page.items),
       error: (error: HttpErrorResponse) => this.errorMessage.set(this.apiError(error)),
@@ -391,10 +433,18 @@ export class BranchManagementComponent {
     });
   }
 
+  private loadReservations(branchId: number): void {
+    this.reservationApi.getAll(branchId, undefined, 1, 100).subscribe({
+      next: (page) => this.reservations.set(page.items),
+      error: (error: HttpErrorResponse) => this.errorMessage.set(this.apiError(error)),
+    });
+  }
+
   private clearData(): void {
     this.barbers.set([]);
     this.cuts.set([]);
     this.hours.set([]);
+    this.reservations.set([]);
   }
 
   private normalizeDayOfWeek(dayOfWeek: string): string {

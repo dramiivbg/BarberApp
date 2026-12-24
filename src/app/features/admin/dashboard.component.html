@@ -1,7 +1,15 @@
 <main class="dashboard-shell">
   <header class="topbar">
     <a class="brand" routerLink="/admin">BARBER <strong>APP</strong></a>
-    <button type="button" class="logout" (click)="logout()">Cerrar sesión</button>
+    <nav class="topbar-account" aria-label="Cuenta">
+      @if (loggedUser()) {
+        <button type="button" class="logged-user" (click)="openProfile()" [attr.aria-label]="'Editar usuario ' + loggedUser()!.userName">
+          <span>{{ loggedUser()!.userName }}</span>
+          <small>{{ loggedUser()!.email }}</small>
+        </button>
+      }
+      <button type="button" class="logout" (click)="logout()">Cerrar sesión</button>
+    </nav>
   </header>
 
   <section class="workspace">
@@ -16,16 +24,36 @@
       </button>
       <button
         type="button"
+        [class.active]="activePanel() === 'normal-users'"
+        (click)="selectPanel('normal-users')"
+      >
+        <span>Usuarios</span>
+      </button>
+      @if (isSuperAdmin()) {
+      <button
+        type="button"
         [class.active]="activePanel() === 'users'"
         (click)="selectPanel('users')"
       >
         <span>Administradores</span>
       </button>
+      <button
+        type="button"
+        [class.active]="activePanel() === 'assignments'"
+        (click)="selectPanel('assignments')"
+      >
+        <span>Asignar sucursales</span>
+      </button>
+      }
     </nav>
 
     <section class="panel-content">
-      @if (activePanel() === 'users') {
+      @if (activePanel() === 'normal-users') {
+        <app-users></app-users>
+      } @else if (activePanel() === 'users') {
         <app-admin-users></app-admin-users>
+      } @else if (activePanel() === 'assignments') {
+        <app-assignment-management></app-assignment-management>
       } @else {
         <div class="operations-grid">
           <aside class="shop-list">
@@ -59,7 +87,9 @@
                     <strong>{{ shop.name }}</strong>
                     <span>{{ shop.email }}</span>
                   </button>
-                  <button type="button" class="card-edit-button" (click)="startEditShop(shop)">Editar</button>
+                  @if (isSuperAdmin()) {
+                    <button type="button" class="card-edit-button" (click)="startEditShop(shop)">Editar</button>
+                  }
                 }
                 </article>
             }
@@ -68,6 +98,7 @@
               <p class="muted">Aún no tienes barberías registradas.</p>
             }
 
+            @if (isSuperAdmin()) {
             <form class="compact-form" [formGroup]="shopForm" (ngSubmit)="createShop()">
               <h2>Nueva barbería</h2>
               <label><span>Nombre</span><input formControlName="name" /></label>
@@ -75,6 +106,7 @@
               <label><span>Descripción</span><input formControlName="description" /></label>
               <button type="submit" class="add-button">Crear barbería</button>
             </form>
+            }
           </aside>
 
           <section class="branch-workspace">
@@ -125,12 +157,15 @@
                         <strong>{{ branch.address }}</strong>
                         <span>{{ branch.city }} · {{ branch.phoneNumber }}</span>
                       </button>
-                      <button type="button" class="card-edit-button branch-edit" (click)="startEditBranch(branch)">Editar</button>
+                      @if (isSuperAdmin()) {
+                        <button type="button" class="card-edit-button branch-edit" (click)="startEditBranch(branch)">Editar</button>
+                      }
                   }
                   </article>
                 }
               </div>
 
+              @if (isSuperAdmin()) {
               <form class="branch-form" [formGroup]="branchForm" (ngSubmit)="createBranch()">
                 <h2>Agregar sucursal</h2>
                 <label><span>Dirección</span><input formControlName="address" /></label>
@@ -142,14 +177,15 @@
                 </label>
                 <button type="submit" class="add-button">Crear sucursal</button>
               </form>
+              }
 
               @if (selectedBranchId() !== null) {
                 <app-branch-management [branchId]="selectedBranchId()"></app-branch-management>
               }
             } @else {
               <div class="empty-state">
-                <h1>Primero crea una barbería</h1>
-                <p>Después podrás agregar sus sucursales y elegir una como principal.</p>
+                <h1>{{ isSuperAdmin() ? 'Primero crea una barbería' : 'No tienes sucursales asignadas' }}</h1>
+                <p>{{ isSuperAdmin() ? 'Después podrás agregar sus sucursales y elegir una como principal.' : 'Contacta al SuperAdmin para asignarte una sucursal.' }}</p>
               </div>
             }
 
@@ -161,4 +197,45 @@
       }
     </section>
   </section>
+  @if (isProfileOpen()) {
+    <div class="profile-backdrop" role="presentation" (click)="closeProfile()">
+      <section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title" (click)="$event.stopPropagation()">
+        <div class="profile-heading">
+          <div>
+            <p>Mi cuenta</p>
+            <h2 id="profile-title">Editar usuario</h2>
+          </div>
+          <button type="button" class="profile-close" aria-label="Cerrar" [disabled]="isProfileSaving()" (click)="closeProfile()">×</button>
+        </div>
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <label>
+            <span>Nombre de usuario</span>
+            <input formControlName="userName" autocomplete="username" />
+          </label>
+          <label>
+            <span>Correo electrónico</span>
+            <input type="email" formControlName="email" autocomplete="email" />
+          </label>
+          <label>
+            <span>Teléfono</span>
+            <input type="tel" formControlName="phoneNumber" autocomplete="tel" />
+          </label>
+          <label>
+            <span>Nueva contraseña</span>
+            <input type="password" formControlName="password" autocomplete="new-password" />
+          </label>
+          <label>
+            <span>Confirmar contraseña</span>
+            <input type="password" formControlName="confirmPassword" autocomplete="new-password" />
+          </label>
+          <div class="profile-actions">
+            <button type="button" class="profile-cancel" [disabled]="isProfileSaving()" (click)="closeProfile()">Cancelar</button>
+            <button type="submit" class="profile-save" [disabled]="isProfileSaving()">
+              {{ isProfileSaving() ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
 </main>

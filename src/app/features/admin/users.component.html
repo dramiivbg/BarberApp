@@ -1,0 +1,64 @@
+<section class="normal-users">
+  <header>
+    <div>
+      <p>Usuarios registrados</p>
+      <h1>Usuarios</h1>
+    </div>
+    <label class="search">
+      <span>Buscar</span>
+      <input type="search" [value]="searchTerm()" (input)="updateSearch($event)" placeholder="Nombre, correo o teléfono" />
+    </label>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (isLoading()) {
+    <p class="muted">Cargando usuarios...</p>
+  } @else if (filteredUsers().length === 0) {
+    <div class="empty">
+      <strong>No hay usuarios normales</strong>
+      <p>No se encontraron cuentas con los filtros seleccionados.</p>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Contacto</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of filteredUsers(); track user.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <span>{{ initials(user) }}</span>
+                  <strong>{{ user.userName }}</strong>
+                </div>
+              </td>
+              <td>
+                <div class="contact">
+                  <strong>{{ user.email }}</strong>
+                  <span>{{ user.phoneNumber || 'Sin teléfono' }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="status" [class.active]="user.isActive">{{ user.isActive ? 'Activo' : 'Inactivo' }}</span>
+              </td>
+              <td>
+                <button type="button" [class.deactivate]="user.isActive" (click)="setUserStatus(user)">
+                  {{ user.isActive ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

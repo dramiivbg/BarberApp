@@ -4,6 +4,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { User } from '../../core/services/user';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-reset-password',
@@ -50,6 +51,7 @@ export class ResetPasswordComponent {
   requestReset(): void {
     if (this.requestForm.invalid) {
       this.requestForm.markAllAsTouched();
+      void Swal.fire({ icon: 'warning', title: 'Correo requerido', text: 'Ingresa un correo electrónico válido.', confirmButtonColor: '#111114' });
       return;
     }
 
@@ -61,10 +63,14 @@ export class ResetPasswordComponent {
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: () => {
-          this.message.set('Si el correo existe, recibirás instrucciones para cambiar tu contraseña.');
+          const message = 'Si el correo existe, recibirás instrucciones para cambiar tu contraseña.';
+          this.message.set(message);
+          void Swal.fire({ icon: 'info', title: 'Revisa tu correo', text: message, confirmButtonColor: '#111114' });
         },
         error: (error: HttpErrorResponse) => {
-          this.errorMessage.set(this.apiError(error));
+          const message = this.apiError(error);
+          this.errorMessage.set(message);
+          void Swal.fire({ icon: 'error', title: 'No se pudo enviar', text: message, confirmButtonColor: '#111114' });
         },
       });
   }
@@ -72,6 +78,7 @@ export class ResetPasswordComponent {
   submitReset(): void {
     if (this.resetForm.invalid) {
       this.resetForm.markAllAsTouched();
+      void Swal.fire({ icon: 'warning', title: 'Revisa los datos', text: 'Completa correctamente la nueva contraseña.', confirmButtonColor: '#111114' });
       return;
     }
 
@@ -83,10 +90,14 @@ export class ResetPasswordComponent {
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: () => {
-          this.message.set('Contraseña cambiada correctamente.');
+          const message = 'Contraseña cambiada correctamente.';
+          this.message.set(message);
+          void Swal.fire({ icon: 'success', title: 'Contraseña cambiada', text: message, confirmButtonColor: '#111114' });
         },
         error: (error: HttpErrorResponse) => {
-          this.errorMessage.set(this.apiError(error));
+          const message = this.apiError(error);
+          this.errorMessage.set(message);
+          void Swal.fire({ icon: 'error', title: 'No se pudo cambiar', text: message, confirmButtonColor: '#111114' });
         },
       });
   }

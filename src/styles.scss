@@ -8,5 +8,7 @@ body {
 
 body {
   background: #f2efe7;
+  overflow-x: auto;
   overflow-y: auto;
+  overscroll-behavior: auto;
 }

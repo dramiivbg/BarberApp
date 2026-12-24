@@ -37,6 +37,27 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'explore',
+    loadComponent: () =>
+      import('./features/user/barber-explorer.component').then(
+        (component) => component.BarberExplorerComponent,
+      ),
+  },
+  {
+    path: 'explore/barbershops/:shopId',
+    loadComponent: () =>
+      import('./features/user/barber-explorer.component').then(
+        (component) => component.BarberExplorerComponent,
+      ),
+  },
+  {
+    path: 'explore/branches/:branchId',
+    loadComponent: () =>
+      import('./features/user/barber-explorer.component').then(
+        (component) => component.BarberExplorerComponent,
+      ),
+  },
+  {
     path: 'admin',
     canActivate: [adminRouteGuard],
     loadComponent: () =>

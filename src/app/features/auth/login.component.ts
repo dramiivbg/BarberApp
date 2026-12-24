@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Auth } from '../../core/services/auth';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-login',
@@ -41,6 +42,7 @@ export class LoginComponent {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      void Swal.fire({ icon: 'warning', title: 'Completa el acceso', text: 'Ingresa tu correo y contraseña.', confirmButtonColor: '#111114' });
       return;
     }
 
@@ -61,7 +63,9 @@ export class LoginComponent {
           this.resolveUserRole(response.accessToken);
         },
         error: (error: HttpErrorResponse) => {
-          this.errorMessage.set(this.apiError(error, 'Correo o contraseña incorrectos.'));
+          const message = this.apiError(error, 'Correo o contraseña incorrectos.');
+          this.errorMessage.set(message);
+          void Swal.fire({ icon: 'error', title: 'No se pudo iniciar sesión', text: message, confirmButtonColor: '#111114' });
         },
       });
   }
@@ -179,6 +183,8 @@ export class LoginComponent {
     this.successRole.set(role);
     if (this.isSuperAdminRole(role) || this.isAdminRole(role)) {
       void this.router.navigate(['/admin']);
+    } else {
+      void this.router.navigate(['/explore']);
     }
   }
 

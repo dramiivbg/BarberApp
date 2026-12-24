@@ -29,6 +29,22 @@
   font-weight: 800;
   cursor: pointer;
 }
+.topbar-account { display: flex; align-items: center; gap: 10px; }
+.logged-user { display: grid; gap: 2px; min-width: 180px; border: 0; padding: 4px 8px; color: #fff; background: transparent; text-align: right; cursor: pointer; }
+.logged-user span { font-size: 13px; font-weight: 900; }
+.logged-user small { color: #aaa69d; font-size: 11px; }
+.profile-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(17,17,20,.72); }
+.profile-dialog { width: min(480px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 6px; padding: 24px; background: #fbfaf6; box-shadow: 0 24px 80px rgba(0,0,0,.32); }
+.profile-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.profile-heading p { margin: 0 0 4px; color: #ff3b30; font-size: 12px; font-weight: 900; }
+.profile-heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 32px; }
+.profile-close { width: 38px; height: 38px; border: 1px solid #d5d1c6; border-radius: 50%; background: #fff; font-size: 24px; cursor: pointer; }
+.profile-dialog form { display: grid; gap: 14px; }
+.profile-dialog label { display: grid; gap: 7px; font-size: 12px; font-weight: 900; }
+.profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.profile-cancel, .profile-save { min-height: 44px; border-radius: 4px; font: inherit; font-weight: 900; cursor: pointer; }
+.profile-cancel { border: 1px solid #d5d1c6; background: #fff; }
+.profile-save { border: 0; background: #ffb000; color: #111114; }
 
 .workspace {
   height: calc(100dvh - 72px);
@@ -246,6 +262,32 @@ input:focus { border-color: #111114; box-shadow: 0 0 0 3px rgba(17,17,20,.08); }
 .branch-form .add-button { grid-column: 3 / 5; }
 .empty-state { max-width: 560px; }
 .empty-state p { color: #68665f; line-height: 1.6; }
+.assignment-workspace { min-height: 100%; box-sizing: border-box; padding: 42px clamp(24px, 5vw, 72px) 72px; }
+.assignment-heading h1 { margin: 0 0 28px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 5vw, 64px); }
+.assignment-heading p { margin: 0 0 8px; color: #ff3b30; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
+.assignment-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
+.assignment-shop-picker { margin: 0 0 18px; max-width: 420px; }
+.assignment-shop-picker label { display: grid; gap: 8px; font-size: 13px; font-weight: 900; }
+.assignment-shop-picker select { height: 48px; border: 1px solid #c9c4b7; border-radius: 4px; padding: 0 12px; background: #fff; font: inherit; }
+.assignment-shop-picker { max-width: none; }
+.assignment-selectors { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; }
+.assignment-action-row { margin: 18px 0; display: flex; justify-content: flex-end; }
+.assignment-assigned-list { display: grid; gap: 8px; }
+.assignment-assigned-list h2 { margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif; }
+.assignment-assigned-list article { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d5d1c6; border-radius: 4px; padding: 12px 14px; background: #fff; }
+.assignment-assigned-list article div { display: grid; gap: 4px; }
+.assignment-admin-list, .assignment-branch-list { display: grid; align-content: start; gap: 8px; }
+.assignment-admin-list h2, .assignment-branch-list h2 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; }
+.assignment-admin-list button { display: grid; gap: 4px; min-height: 68px; border: 1px solid #d5d1c6; border-radius: 4px; padding: 10px 12px; background: #fff; text-align: left; cursor: pointer; }
+.assignment-admin-list button.active { border: 2px solid #111114; background: #fbfaf6; }
+.assignment-admin-list button span { color: #68665f; font-size: 12px; }
+.assignment-branch-list article { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d5d1c6; border-radius: 4px; padding: 12px 14px; background: #fff; }
+.assignment-branch-list article.assigned { border-color: #1f8a70; background: #f4faf8; }
+.assignment-branch-list article div { display: grid; gap: 4px; }
+.assignment-branch-list article span { color: #68665f; font-size: 12px; }
+.assignment-add, .assignment-remove { min-height: 38px; border-radius: 4px; padding: 0 12px; font: inherit; font-weight: 900; cursor: pointer; }
+.assignment-add { border: 0; background: #ffb000; color: #111114; }
+.assignment-remove { border: 1px solid #efbbb5; background: #fffafa; color: #b42318; }
 .muted { color: #68665f; font-size: 13px; }
 .form-message { margin-top: 20px; padding: 12px 14px; border-left: 3px solid #b42318; background: #fcebe8; }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #1f8a70; outline-offset: 3px; }
@@ -260,12 +302,19 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
   .shop-list { border-right: 0; border-bottom: 1px solid #d5d1c6; }
   .branch-form { grid-template-columns: 1fr; }
   .branch-form h2, .checkbox-row, .branch-form .add-button { grid-column: 1; }
+  .assignment-layout { grid-template-columns: 1fr; }
+  .assignment-selectors { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
   .topbar { height: 60px; padding: 0 16px; }
   .brand { font-size: 14px; }
   .logout { min-height: 40px; padding: 8px 10px; }
+  .logged-user { min-width: 0; max-width: 150px; }
+  .logged-user small { display: none; }
+  .profile-backdrop { align-items: end; padding: 0; }
+  .profile-dialog { width: 100%; max-height: calc(100dvh - 12px); border-radius: 12px 12px 0 0; }
+  .profile-actions { grid-template-columns: 1fr; }
   .workspace { min-height: calc(100dvh - 60px); }
   .side-menu { position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 8px; }
   .side-menu button { min-height: 48px; padding: 8px; font-size: 12px; }

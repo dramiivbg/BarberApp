@@ -2,11 +2,17 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { BarberShopResponse, BranchResponse } from '../../core/models/api.model';
+import { BarberShopResponse, BranchResponse, UserResponse } from '../../core/models/api.model';
 import { BarberShop } from '../../core/services/barber-shop';
 import { Branch } from '../../core/services/branch';
+import { Government } from '../../core/services/government';
+import { Admin } from '../../core/services/admin';
+import { User } from '../../core/services/user';
+import Swal from 'sweetalert2';
 import { AdminUsersComponent } from './admin-users.component';
 import { BranchManagementComponent } from './branch-management.component';
+import { AssignmentManagementComponent } from './assignment-management.component';
+import { UsersComponent } from './users.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -17,6 +23,8 @@ import { BranchManagementComponent } from './branch-management.component';
     RouterLink,
     AdminUsersComponent,
     BranchManagementComponent,
+    AssignmentManagementComponent,
+    UsersComponent,
   ],
 })
 export class DashboardComponent implements OnInit {
@@ -24,6 +32,9 @@ export class DashboardComponent implements OnInit {
   private readonly branches = inject(Branch);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly government = inject(Government);
+  private readonly adminApi = inject(Admin);
+  private readonly userApi = inject(User);
 
   readonly shops = signal<BarberShopResponse[]>([]);
   readonly shopBranches = signal<BranchResponse[]>([]);
@@ -31,9 +42,14 @@ export class DashboardComponent implements OnInit {
   readonly selectedBranchId = signal<number | null>(null);
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
-  readonly activePanel = signal<'shops' | 'users'>('shops');
+  readonly activePanel = signal<'shops' | 'users' | 'normal-users' | 'assignments'>('shops');
   readonly editingShopId = signal<number | null>(null);
   readonly editingBranchId = signal<number | null>(null);
+  readonly isSuperAdmin = signal(false);
+  private readonly assignedBranchIds = signal<number[]>([]);
+  readonly loggedUser = signal<UserResponse | null>(null);
+  readonly isProfileOpen = signal(false);
+  readonly isProfileSaving = signal(false);
   readonly shopForm = this.formBuilder.nonNullable.group({
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
@@ -59,13 +75,178 @@ export class DashboardComponent implements OnInit {
     phoneNumber: ['', Validators.required],
     isMainBranch: [false],
   });
+  readonly profileForm = this.formBuilder.nonNullable.group({
+    userName: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    phoneNumber: ['', Validators.required],
+    password: [''],
+    confirmPassword: [''],
+  });
 
   ngOnInit(): void {
+    const role = (localStorage.getItem('barber_selected_role') ?? '')
+      .replace(/[^a-z]/gi, '')
+      .toLowerCase();
+    this.isSuperAdmin.set(role === 'superadmin');
+    this.loadLoggedUser();
     this.loadShops();
   }
 
-  selectPanel(panel: 'shops' | 'users'): void {
+  selectPanel(panel: 'shops' | 'users' | 'normal-users' | 'assignments'): void {
     this.activePanel.set(panel);
+  }
+
+  openProfile(): void {
+    const user = this.loggedUser();
+    this.profileForm.reset({
+      userName: user?.userName ?? '',
+      email: user?.email ?? '',
+      phoneNumber: user?.phoneNumber ?? '',
+      password: '',
+      confirmPassword: '',
+    });
+    this.isProfileOpen.set(true);
+  }
+
+  closeProfile(): void {
+    if (this.isProfileSaving()) return;
+    this.isProfileOpen.set(false);
+  }
+
+  saveProfile(): void {
+    const user = this.loggedUser();
+    if (!user) return;
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.profileForm.getRawValue();
+    if (value.password && value.password !== value.confirmPassword) {
+      void Swal.fire({
+        icon: 'warning',
+        title: 'Las contraseñas no coinciden',
+        confirmButtonColor: '#111114',
+      });
+      return;
+    }
+
+    this.isProfileSaving.set(true);
+    const updateRequest = {
+      userName: value.userName,
+      email: value.email,
+      phoneNumber: value.phoneNumber,
+      password: value.password || null,
+      confirmPassword: value.password ? value.confirmPassword : null,
+    };
+    const update$ = this.isSuperAdmin()
+      || user.roles.some((role) => role.replace(/[^a-z]/gi, '').toLowerCase().includes('admin'))
+      ? this.adminApi.update(user.id, updateRequest)
+      : this.userApi.update(user.id, updateRequest);
+    update$.subscribe({
+      next: (updatedUser) => {
+        this.loggedUser.set(updatedUser);
+        this.isProfileSaving.set(false);
+        this.isProfileOpen.set(false);
+        void Swal.fire({
+          icon: 'success',
+          title: 'Perfil actualizado',
+          timer: 1800,
+          showConfirmButton: false,
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isProfileSaving.set(false);
+        void Swal.fire({
+          icon: 'error',
+          title: 'No se pudo actualizar el perfil',
+          text: this.apiError(error),
+          confirmButtonColor: '#111114',
+        });
+      },
+    });
+  }
+
+  private loadLoggedUser(): void {
+    const ownerId = localStorage.getItem('barber_owner_id');
+    const accessToken = localStorage.getItem('barber_access_token');
+    if (!ownerId || !accessToken) return;
+
+    try {
+      const payload = accessToken.split('.')[1];
+      const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = decodeURIComponent(
+        atob(normalized)
+          .split('')
+          .map((character) => `%${character.charCodeAt(0).toString(16).padStart(2, '0')}`)
+          .join(''),
+      );
+      const claims = JSON.parse(decoded) as Record<string, unknown>;
+      const userName = this.firstStringClaim(claims, [
+        'name',
+        'unique_name',
+        'preferred_username',
+        'username',
+        'given_name',
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name',
+      ]);
+      const email = this.firstStringClaim(claims, [
+        'email',
+        'upn',
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
+        'emails',
+      ]);
+      const phoneNumber = this.firstStringClaim(claims, [
+        'phone',
+        'phone_number',
+        'phoneNumber',
+        'telephone',
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/mobilephone',
+        'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/otherphone',
+      ]);
+      this.loggedUser.set({
+        id: ownerId,
+        userName,
+        email,
+        phoneNumber: phoneNumber || null,
+        emailConfirmed: true,
+        isActive: true,
+        roles: this.readJwtRoles(claims),
+      });
+    } catch {
+      this.loggedUser.set(null);
+    }
+  }
+
+  private firstStringClaim(claims: Record<string, unknown>, names: string[]): string {
+    for (const name of names) {
+      const value = claims[name];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+      if (Array.isArray(value)) {
+        const item = value.find((entry): entry is string =>
+          typeof entry === 'string' && entry.trim().length > 0,
+        );
+        if (item) return item.trim();
+      }
+    }
+    return '';
+  }
+
+  private readJwtRoles(claims: Record<string, unknown>): string[] {
+    const roleClaimNames = [
+      'role',
+      'roles',
+      'http://schemas.microsoft.com/ws/2008/06/identity/claims/role',
+    ];
+    const roles: string[] = [];
+    for (const claimName of roleClaimNames) {
+      const value = claims[claimName];
+      if (typeof value === 'string') roles.push(value);
+      if (Array.isArray(value)) {
+        roles.push(...value.filter((role): role is string => typeof role === 'string'));
+      }
+    }
+    return [...new Set(roles)];
   }
 
   loadShops(): void {
@@ -77,10 +258,25 @@ export class DashboardComponent implements OnInit {
         const role = (localStorage.getItem('barber_selected_role') ?? '')
           .replace(/[^a-z]/gi, '')
           .toLowerCase();
-        const ownedShops = role !== 'superadmin' && ownerId
-          ? page.items.filter((shop) => shop.ownerId === ownerId)
-          : page.items;
-        this.shops.set(ownedShops);
+        if (role !== 'superadmin' && ownerId) {
+          this.government.getAll(ownerId, 1, 100).subscribe({
+            next: (assignments) => {
+              const branchIds = [...new Set(assignments.items.map((item) => item.branchId))];
+              this.assignedBranchIds.set(branchIds);
+              this.loadAdminShops(page.items, branchIds);
+            },
+            error: (error: HttpErrorResponse) => {
+              this.assignedBranchIds.set([]);
+              this.shops.set([]);
+              this.errorMessage.set(this.apiError(error));
+              this.isLoading.set(false);
+            },
+          });
+          return;
+        }
+        this.assignedBranchIds.set([]);
+        this.shops.set(page.items);
+        const ownedShops = page.items;
         const savedShopId = Number(localStorage.getItem('barber_selected_shop_id'));
         const selected =
           ownedShops.find((shop) => shop.id === savedShopId) ??
@@ -106,8 +302,12 @@ export class DashboardComponent implements OnInit {
 
     this.branches.getAll(shopId, undefined, 1, 100).subscribe({
       next: (page) => {
-        this.shopBranches.set(page.items);
-        const mainBranch = page.items.find((branch) => branch.isMainBranch) ?? null;
+        const branchIds = this.assignedBranchIds();
+        const visibleBranches = this.isSuperAdmin()
+          ? page.items
+          : page.items.filter((branch) => branchIds.includes(branch.id));
+        this.shopBranches.set(visibleBranches);
+        const mainBranch = visibleBranches.find((branch) => branch.isMainBranch) ?? visibleBranches[0] ?? null;
         this.selectBranch(mainBranch?.id ?? null);
       },
       error: (error: HttpErrorResponse) => {
@@ -124,6 +324,7 @@ export class DashboardComponent implements OnInit {
   }
 
   createShop(): void {
+    if (!this.isSuperAdmin()) return;
     if (this.shopForm.invalid) {
       this.shopForm.markAllAsTouched();
       return;
@@ -151,6 +352,7 @@ export class DashboardComponent implements OnInit {
   }
 
   createBranch(): void {
+    if (!this.isSuperAdmin()) return;
     const shopId = this.selectedShopId();
     if (shopId === null) {
       this.errorMessage.set('Selecciona una barbería antes de crear una sucursal.');
@@ -184,6 +386,7 @@ export class DashboardComponent implements OnInit {
   }
 
   startEditShop(shop: BarberShopResponse): void {
+    if (!this.isSuperAdmin()) return;
     this.editingShopId.set(shop.id);
     this.editingBranchId.set(null);
     this.shopEditForm.reset({
@@ -223,6 +426,7 @@ export class DashboardComponent implements OnInit {
   }
 
   startEditBranch(branch: BranchResponse): void {
+    if (!this.isSuperAdmin()) return;
     this.editingBranchId.set(branch.id);
     this.editingShopId.set(null);
     this.branchEditForm.reset({
@@ -271,6 +475,39 @@ export class DashboardComponent implements OnInit {
     localStorage.removeItem('barber_selected_branch_id');
     sessionStorage.removeItem('barber_session_type');
     void this.router.navigate(['/login']);
+  }
+
+  private loadAdminShops(allShops: BarberShopResponse[], branchIds: number[]): void {
+    if (branchIds.length === 0) {
+      this.shops.set([]);
+      this.isLoading.set(false);
+      return;
+    }
+
+    let remaining = branchIds.length;
+    const shopIds = new Set<number>();
+    for (const branchId of branchIds) {
+      this.branches.getById(branchId).subscribe({
+        next: (branch) => {
+          shopIds.add(branch.barberShopId);
+          remaining -= 1;
+          if (remaining === 0) {
+            this.shops.set(allShops.filter((shop) => shopIds.has(shop.id)));
+            const savedShopId = Number(localStorage.getItem('barber_selected_shop_id'));
+            const selected =
+              this.shops().find((shop) => shop.id === savedShopId) ??
+              this.shops()[0] ??
+              null;
+            this.selectShop(selected?.id ?? null);
+            this.isLoading.set(false);
+          }
+        },
+        error: () => {
+          remaining -= 1;
+          if (remaining === 0) this.isLoading.set(false);
+        },
+      });
+    }
   }
 
   private apiError(error: HttpErrorResponse): string {

@@ -1,0 +1,63 @@
+<section class="assignment-workspace">
+  <header class="assignment-heading">
+    <p>Permisos por sucursal</p>
+    <h1>Asignar administradores</h1>
+  </header>
+
+  @if (isLoading()) {
+    <p class="muted">Cargando asignaciones...</p>
+  } @else {
+    <div class="assignment-selectors">
+      <label>
+        <span>Barbería</span>
+        <select [value]="selectedShopId() ?? ''" (change)="selectShop(+$any($event.target).value)">
+          <option value="" disabled>Selecciona una barbería</option>
+          @for (shop of shops(); track shop.id) {
+            <option [value]="shop.id">{{ shop.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Sucursal</span>
+        <select [value]="selectedBranchId() ?? ''" (change)="selectBranch(+$any($event.target).value)">
+          <option value="" disabled>Selecciona una sucursal</option>
+          @for (branch of branches(); track branch.id) {
+            <option [value]="branch.id">{{ branch.address }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Administrador</span>
+        <select [value]="selectedAdminId()" (change)="selectAdmin($any($event.target).value)">
+          <option value="" disabled>Selecciona un administrador</option>
+          @for (admin of admins(); track admin.id) {
+            <option [value]="admin.id">{{ admin.userName }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="assignment-action-row">
+      @if (selectedBranchId() !== null && selectedAdminId()) {
+        <button type="button" class="assignment-add" (click)="assignSelectedAdmin()">Asignar administrador</button>
+      }
+    </div>
+
+    <section class="assignment-assigned-list">
+      <h2>Asignados a esta sucursal</h2>
+      @if (assignedAdmins().length === 0) {
+        <p class="muted">Esta sucursal no tiene administradores asignados.</p>
+      } @else {
+        @for (admin of assignedAdmins(); track admin.id) {
+          <article>
+            <div>
+              <strong>{{ admin.userName }}</strong>
+              <span>{{ admin.email }}</span>
+            </div>
+            <button type="button" class="assignment-remove" (click)="removeAssignedAdmin(admin.id)">Quitar</button>
+          </article>
+        }
+      }
+    </section>
+  }
+</section>

@@ -56,6 +56,14 @@ When writing the code, be careful of structuring your CSS selector specificities
 
 ## Restraint and self-critique
 
+## Responsive scrolling and component boundaries
+
+- Every page must remain vertically scrollable. Do not place a fixed-height wrapper, fixed topbar, or modal over content without providing an overflow path.
+- Reserve horizontal overflow for intentionally wide controls, grids, and tab bars. At mobile widths, grids must collapse to one column or use a documented horizontal scroller instead of clipping content.
+- Modals, drawers, side panels, lists, and other overlays must use `max-height`, `overflow-y: auto`, `overscroll-behavior: contain`, and safe-area-aware sizing.
+- A sticky action inside a scrollable modal is allowed, but never at the cost of hiding its surrounding fields or making the scroll container inaccessible.
+- Use separate components for independent behavior: a cut catalog component owns cut presentation, a reservation component owns availability and reservation form logic, and a branch reservation component owns the current user's branch reservations.
+
 Spend your boldness in one place. Let one element be the memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected, visually accessible, harmonious color palettes. Critique your own work as you build, taking screenshots to review if your environment supports it — a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Human creatives have memory and always try to do something new, so if you have a space to quickly jot down notes about what you've tried, it can help you in future passes.
 
 ## More on writing in design

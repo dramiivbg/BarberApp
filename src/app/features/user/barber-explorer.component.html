@@ -1,0 +1,136 @@
+<main class="explorer-shell">
+  <header class="topbar">
+    <a class="brand" routerLink="/explore">BARBER <strong>APP</strong></a>
+    <nav class="topbar-actions" aria-label="Cuenta">
+      <button type="button" class="logout" (click)="logout()">Cerrar sesión</button>
+    </nav>
+  </header>
+
+  <section class="explorer-content">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a routerLink="/explore">Barberías</a>
+      @if (shop()) {
+        <span>/</span>
+        @if (branch()) {
+          <a [routerLink]="['/explore/barbershops', shop()!.id]">{{ shop()!.name }}</a>
+          <span>/</span>
+          <strong>{{ branch()!.address }}</strong>
+        } @else {
+          <strong>{{ shop()!.name }}</strong>
+        }
+      }
+    </nav>
+
+    @if (errorMessage()) {
+      <p class="form-message" role="alert">{{ errorMessage() }}</p>
+    }
+
+    @if (!shop() && !branch()) {
+      <header class="page-heading">
+        <p>Encuentra tu próxima silla</p>
+        <h1>Barberías cerca de ti</h1>
+      </header>
+
+      @if (isLoading()) {
+        <p class="loading">Cargando barberías...</p>
+      } @else if (shops().length === 0) {
+        <div class="empty-state">
+          <h2>No hay barberías disponibles</h2>
+          <p>Vuelve más tarde o vuelve a comprobar la conexión.</p>
+        </div>
+      } @else {
+        <div class="shop-grid">
+          @for (shopItem of shops(); track shopItem.id) {
+            <button type="button" class="shop-card" (click)="openShop(shopItem.id)">
+              <div class="shop-cover" [class.no-cover]="!shopItem.coverImageUrl">
+                @if (shopItem.coverImageUrl) {
+                  <img [src]="shopItem.coverImageUrl" [alt]="shopItem.name" />
+                } @else {
+                  <span>{{ shopItem.name.slice(0, 1) }}</span>
+                }
+              </div>
+              <div class="shop-card-copy">
+                <div>
+                  <h2>{{ shopItem.name }}</h2>
+                  <p>{{ shopItem.description || 'Barbería disponible para reservar' }}</p>
+                </div>
+                <span class="arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+          }
+        </div>
+      }
+    } @else if (shop() && !branch()) {
+      <header class="shop-heading">
+        @if (shop()!.coverImageUrl) {
+          <img [src]="shop()!.coverImageUrl!" [alt]="shop()!.name" />
+        }
+        <div>
+          <p>Sucursal</p>
+          <h1>{{ shop()!.name }}</h1>
+          <span>{{ shop()!.description || 'Elige una sucursal para ver los cortes disponibles.' }}</span>
+        </div>
+      </header>
+
+      @if (isLoading()) {
+        <p class="loading">Cargando sucursales...</p>
+      } @else if (shopBranches().length === 0) {
+        <div class="empty-state">
+          <h2>Esta barbería no tiene sucursales abiertas</h2>
+          <p>Consulta otra barbería o vuelve más tarde.</p>
+        </div>
+      } @else {
+        <div class="branch-grid">
+          @for (branchItem of shopBranches(); track branchItem.id) {
+            <button type="button" class="branch-card" (click)="openBranch(branchItem.id)">
+              <span class="branch-state">{{ branchItem.isMainBranch ? 'Principal' : 'Sucursal activa' }}</span>
+              <h2>{{ branchItem.address }}</h2>
+              <p>{{ branchItem.city }}</p>
+              <p class="phone">{{ branchItem.phoneNumber }}</p>
+              <span class="branch-action">Ver cortes <strong>→</strong></span>
+            </button>
+          }
+        </div>
+      }
+    } @else if (branch()) {
+      <header class="branch-heading">
+        <div>
+          <p>{{ shop()?.name || 'Barbería' }}</p>
+          <h1>{{ branch()!.address }}</h1>
+          <span>{{ branch()!.city }} · {{ branch()!.phoneNumber }}</span>
+        </div>
+      </header>
+      <nav class="branch-tabs" aria-label="Opciones de sucursal">
+        <button type="button" [class.active]="branchSection() === 'cuts'" [attr.aria-selected]="branchSection() === 'cuts'" (click)="selectBranchSection('cuts')">Cortes</button>
+        <button type="button" [class.active]="branchSection() === 'reservations'" [attr.aria-selected]="branchSection() === 'reservations'" (click)="selectBranchSection('reservations')">Mis reservas</button>
+      </nav>
+
+      @if (branchSection() === 'reservations') {
+        <app-branch-reservations
+          [branchId]="branch()!.id"
+          [refresh]="reservationsRefresh()"
+          (edit)="openEditReservation($event)"
+        ></app-branch-reservations>
+      } @else {
+        @if (isLoading()) {
+          <p class="loading">Cargando cortes...</p>
+        } @else if (cutsForBranch().length === 0) {
+          <div class="empty-state">
+            <h2>No hay cortes disponibles</h2>
+            <p>Esta sucursal aún no publicó servicios.</p>
+          </div>
+        } @else {
+          <app-cut-catalog [cuts]="cutsForBranch()" (reserve)="openReservation($event)" />
+        }
+      }
+    }
+  </section>
+
+  <app-reservation-panel
+    [branch]="branch()"
+    [cut]="selectedCut()"
+    [reservation]="editingReservation()"
+    (closed)="closeReservation()"
+    (saved)="onReservationSaved()"
+  />
+</main>

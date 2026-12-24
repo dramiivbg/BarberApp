@@ -23,6 +23,8 @@
 .management-list article { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d5d1c6; border-radius: 6px; padding: 12px 14px; background: #fff; }
 .management-list article > div { display: grid; gap: 3px; }
 .management-list article span, .management-list article small { color: #68665f; font-size: 12px; }
+.branch-reservations { grid-template-columns: 1fr; }
+.reservation-management-item { min-height: 78px; }
 .management-item.editing { align-items: flex-start; }
 .item-actions { display: flex; justify-content: flex-end; gap: 7px; }
 .edit-button, .save-button, .secondary-button { min-height: 36px; border-radius: 4px; padding: 0 10px; font: inherit; font-weight: 800; cursor: pointer; }

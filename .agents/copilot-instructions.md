@@ -16,3 +16,8 @@
 - Diseña responsive: móvil primero, pero que se vea bien en escritorio.
 - Usa carga diferida en las rutas para que abra rápido.
 - Mantén actualizados el nombre, los iconos y el color del tema en el manifest.
+
+## Pantallas y componentes
+- Todas las pantallas deben permitir desplazamiento vertical y horizontal cuando el contenido lo necesite. Usa `overflow-y: auto` en contenedores largos y `overflow-x: auto` para controles o tablas que excedan el ancho disponible; evita `overflow: hidden` en contenedores de página.
+- Los modales, paneles laterales y listas con contenido largo deben usar `max-height`, `overflow-y: auto`, `overscroll-behavior: contain` y tamaño seguro para móviles.
+- Separa comportamientos independientes: el catálogo de cortes debe tener su propio componente, la lógica de disponibilidad y creación o edición de reservas debe vivir en otro componente, y las reservas por sucursal deben tener su propio componente.

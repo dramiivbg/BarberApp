@@ -4,6 +4,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Auth } from '../../core/services/auth';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-register',
@@ -33,6 +34,7 @@ export class RegisterComponent {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      void Swal.fire({ icon: 'warning', title: 'Revisa el formulario', text: 'Completa correctamente todos los campos.', confirmButtonColor: '#111114' });
       return;
     }
 
@@ -44,13 +46,15 @@ export class RegisterComponent {
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (response) => {
-          this.successMessage.set(
-            response.message || 'Cuenta creada. Revisa tu correo para confirmar el registro.',
-          );
+          const message = response.message || 'Cuenta creada. Revisa tu correo para confirmar el registro.';
+          this.successMessage.set(message);
+          void Swal.fire({ icon: 'success', title: 'Cuenta creada', text: message, confirmButtonColor: '#111114' });
         },
         error: (error: HttpErrorResponse) => {
           const detail = error.error?.detail;
-          this.errorMessage.set(typeof detail === 'string' ? detail : 'No se pudo crear la cuenta.');
+          const message = typeof detail === 'string' ? detail : 'No se pudo crear la cuenta.';
+          this.errorMessage.set(message);
+          void Swal.fire({ icon: 'error', title: 'No se pudo crear la cuenta', text: message, confirmButtonColor: '#111114' });
         },
       });
   }

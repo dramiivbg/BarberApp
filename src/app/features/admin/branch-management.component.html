@@ -23,6 +23,9 @@
     <button type="button" [class.active]="activeTab() === 'hours'" (click)="selectTab('hours')">
       Horarios <span>{{ hours().length }}</span>
     </button>
+    <button type="button" [class.active]="activeTab() === 'reservations'" (click)="selectTab('reservations')">
+      Reservas <span>{{ reservations().length }}</span>
+    </button>
   </div>
 
   @if (isLoading()) {
@@ -176,6 +179,29 @@
             }
           }
         </div>
+      </div>
+    }
+    @if (activeTab() === 'reservations') {
+      <div class="management-list branch-reservations">
+        @if (reservations().length === 0) {
+          <p class="muted">Esta sucursal todavía no tiene reservas.</p>
+        } @else {
+          @for (reservation of reservations(); track reservation.id) {
+            <article class="reservation-management-item">
+              <div>
+                <strong>{{ reservation.cutName }}</strong>
+                <span>{{ reservationStatus(reservation) }}</span>
+                <small>{{ reservationDateLabel(reservation.reservationDate) }}</small>
+                <small>Barbero: {{ barberName(reservation.barberId) }}</small>
+              </div>
+              <div class="item-actions">
+                @if (!reservation.isConfirmed && !reservation.isCancelled && !reservation.isCompleted) {
+                  <button type="button" class="save-button" (click)="confirmReservation(reservation)">Confirmar</button>
+                }
+              </div>
+            </article>
+          }
+        }
       </div>
     }
   }
