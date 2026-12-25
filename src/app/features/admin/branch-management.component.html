@@ -78,6 +78,15 @@
           <label><span>Nombre</span><input formControlName="name" /></label>
           <label><span>Descripción</span><textarea formControlName="description"></textarea></label>
           <label><span>Precio</span><input type="number" min="1" formControlName="price" /></label>
+          <label class="cut-image-field">
+            <span>Imagen del corte</span>
+            <input #cutImageInput type="file" accept=".png,.svg,.webp,image/png,image/svg+xml,image/webp" (change)="selectCutImage($event)" />
+          </label>
+          @if (cutImagePreview()) {
+            <div class="cut-image-preview">
+              <img [src]="cutImagePreview()" alt="Vista previa del corte" />
+            </div>
+          }
           <button type="submit" class="add-button">Crear corte</button>
         </form>
         <div class="management-list">
@@ -97,10 +106,19 @@
                     </div>
                   </form>
                 } @else {
-                <div>
-                  <strong>{{ cut.name }}</strong>
-                  <span>{{ cut.description }}</span>
-                  <b>${{ cut.price }}</b>
+                <div class="management-cut">
+                  <div class="management-cut-image" [class.no-image]="!getCutImageUrl(cut.imageUrl)">
+                    @if (getCutImageUrl(cut.imageUrl); as imageUrl) {
+                      <img [src]="imageUrl" [alt]="cut.name" />
+                    } @else {
+                      <span>{{ cut.name.trim().slice(0, 1) || '?' }}</span>
+                    }
+                  </div>
+                  <div class="management-cut-copy">
+                    <strong>{{ cut.name }}</strong>
+                    <span>{{ cut.description }}</span>
+                    <b>${{ cut.price }}</b>
+                  </div>
                 </div>
                 <div class="item-actions">
                   <button type="button" class="edit-button" (click)="startEditCut(cut)">Editar</button>

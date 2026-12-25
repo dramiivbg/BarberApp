@@ -17,11 +17,19 @@
 .management-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 800; }
 .management-form input, .management-form select, .management-form textarea { width: 100%; min-height: 42px; box-sizing: border-box; border: 1px solid #c9c4b7; border-radius: 4px; padding: 8px 10px; background: #fff; font: inherit; }
 .management-form textarea { min-height: 76px; resize: vertical; }
+.cut-image-field input[type="file"] { min-height: 42px; padding: 7px; }
+.cut-image-preview { width: 100%; height: 180px; overflow: hidden; border: 1px solid #d5d1c6; border-radius: 6px; background: #26262a; }
+.cut-image-preview img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .add-button { min-height: 42px; border: 0; border-radius: 4px; background: #ffb000; color: #111114; font: inherit; font-weight: 900; cursor: pointer; }
 .management-list { display: grid; align-content: start; gap: 8px; }
 .management-list article { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d5d1c6; border-radius: 6px; padding: 12px 14px; background: #fff; }
 .management-list article > div { display: grid; gap: 3px; }
+.management-cut { display: flex !important; align-items: center; grid-template-columns: none !important; gap: 12px !important; }
+.management-cut-copy { display: grid; gap: 3px; }
+.management-cut-image { width: 96px; height: 96px; display: grid; flex: 0 0 96px; place-items: center; overflow: hidden; border-radius: 4px; background: #26262a; }
+.management-cut-image img { width: 100%; height: 100%; object-fit: cover; }
+.management-cut-image.no-image span { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid #706d64; border-radius: 50%; color: #fff; font-family: Georgia, serif; font-size: 22px; }
 .management-list article span, .management-list article small { color: #68665f; font-size: 12px; }
 .branch-reservations { grid-template-columns: 1fr; }
 .reservation-management-item { min-height: 78px; }

@@ -1,14 +1,19 @@
 :host {
   display: block;
-  min-height: 100dvh;
-  overflow-x: auto;
-  overflow-y: visible;
+  width: 100%;
+  height: auto !important;
+  min-width: 0;
+  min-height: 100dvh !important;
+  overflow-x: hidden;
+  overflow-y: visible !important;
+  position: relative;
   color: #151518;
   background: #f3f0e8;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-.explorer-shell { min-height: 100dvh; }
+.explorer-shell { min-height: 100dvh; height: auto; overflow: visible; overflow-y: visible; }
+.explorer-content { padding-bottom: 96px; }
 .topbar {
   height: 76px;
   display: flex;
@@ -140,4 +145,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .branch-card { min-height: 190px; }
   .reservation-backdrop { align-items: end; padding: 0; }
   .reservation-dialog { width: 100%; max-height: calc(100dvh - 12px); box-sizing: border-box; border-radius: 14px 14px 0 0; }
+}
+
+.explorer-content {
+  min-height: calc(100dvh - 76px);
+  padding-bottom: 96px;
+  overflow: visible;
+  overflow-y: visible;
 }

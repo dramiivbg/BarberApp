@@ -1,7 +1,7 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, ViewChild, ElementRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { switchMap } from 'rxjs';
+import { of, switchMap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Barber } from '../../core/services/barber';
 import { Cut } from '../../core/services/cut';
@@ -25,6 +25,7 @@ import {
 })
 export class BranchManagementComponent {
   readonly branchId = input<number | null>(null);
+  @ViewChild('cutImageInput') cutImageInput?: ElementRef<HTMLInputElement>;
 
   private readonly barberApi = inject(Barber);
   private readonly cutApi = inject(Cut);
@@ -47,6 +48,8 @@ export class BranchManagementComponent {
   readonly isCreatingBarber = signal(false);
   readonly editingCutId = signal<number | null>(null);
   readonly editingHoursId = signal<number | null>(null);
+  readonly cutImageFile = signal<File | null>(null);
+  readonly cutImagePreview = signal<string | null>(null);
 
   readonly barberForm = this.formBuilder.nonNullable.group({
     userId: ['', Validators.required],
@@ -202,14 +205,48 @@ export class BranchManagementComponent {
       price: value.price,
       branchId,
       imageUrl: null,
-    }).subscribe({
+    }).pipe(
+      switchMap((cut) => {
+        const file = this.cutImageFile();
+        return file ? this.cutApi.uploadImage(cut.id, file) : of(undefined);
+      }),
+    ).subscribe({
       next: () => {
         this.finishAction('Corte creado correctamente.');
         this.cutForm.reset({ name: '', description: '', price: 0 });
+        this.cutImageFile.set(null);
+        this.cutImagePreview.set(null);
+        if (this.cutImageInput) this.cutImageInput.nativeElement.value = '';
         this.loadCuts(branchId);
       },
       error: (error: HttpErrorResponse) => this.failAction(error),
     });
+  }
+
+  selectCutImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (!file) {
+      this.cutImageFile.set(null);
+      this.cutImagePreview.set(null);
+      return;
+    }
+    const allowedTypes = new Set(['image/png', 'image/svg+xml', 'image/webp']);
+    const allowedExtensions = /\.(png|svg|webp)$/i;
+    const hasAllowedFormat = file.type
+      ? allowedTypes.has(file.type.toLowerCase())
+      : allowedExtensions.test(file.name);
+    if (!hasAllowedFormat) {
+      input.value = '';
+      this.cutImageFile.set(null);
+      this.cutImagePreview.set(null);
+      void Swal.fire({ icon: 'error', title: 'Archivo no permitido', text: 'Solo se aceptan imágenes PNG, SVG o WebP.' });
+      return;
+    }
+    this.cutImageFile.set(file);
+    const reader = new FileReader();
+    reader.onload = () => this.cutImagePreview.set(typeof reader.result === 'string' ? reader.result : null);
+    reader.readAsDataURL(file);
   }
 
   createHours(): void {
@@ -256,6 +293,10 @@ export class BranchManagementComponent {
 
   cancelEditCut(): void {
     this.editingCutId.set(null);
+  }
+
+  getCutImageUrl(imageUrl: string | null): string | null {
+    return this.cutApi.getImageUrl(imageUrl);
   }
 
   updateCut(cut: CutResponse): void {

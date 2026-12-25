@@ -1,6 +1,9 @@
 :host {
   display: block;
+  height: auto;
   min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: visible;
   color: #111114;
   background: #f2efe7;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -47,21 +50,21 @@
 .profile-save { border: 0; background: #ffb000; color: #111114; }
 
 .workspace {
-  height: calc(100dvh - 72px);
-  min-height: 0;
+  min-height: calc(100dvh - 72px);
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  overflow: hidden;
+  overflow: visible;
 }
 .side-menu {
   position: sticky;
   top: 0;
-  height: calc(100dvh - 72px);
+  height: auto;
+  min-height: calc(100dvh - 72px);
   box-sizing: border-box;
   padding: 28px 16px;
   border-right: 1px solid #c9c4b7;
   background: #111114;
-  overflow-y: auto;
+  overflow-y: visible;
 }
 .side-menu p {
   margin: 0 10px 14px;
@@ -95,9 +98,9 @@
 }
 .panel-content {
   min-width: 0;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  min-height: 100%;
+  height: auto;
+  overflow: visible;
   scrollbar-gutter: stable;
 }
 .operations-grid {

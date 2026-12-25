@@ -1,12 +1,16 @@
 :host {
   display: block;
+  height: auto;
   min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: visible;
   color: #111114;
   background: #f2efe7;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .login-shell {
+  height: auto;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(320px, 42%) 1fr;

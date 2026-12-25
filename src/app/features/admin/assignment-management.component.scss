@@ -1,5 +1,5 @@
 :host { display: block; min-width: 0; }
-.assignment-workspace { min-height: 100%; box-sizing: border-box; padding: 42px clamp(24px, 5vw, 72px) 72px; overflow-y: auto; }
+.assignment-workspace { min-height: 100%; box-sizing: border-box; padding: 42px clamp(24px, 5vw, 72px) 72px; overflow-y: visible; }
 .assignment-heading p { margin: 0 0 8px; color: #ff3b30; font-size: 12px; font-weight: 900; text-transform: uppercase; }
 .assignment-heading h1 { margin: 0 0 28px; font-family: Georgia, serif; font-size: clamp(38px, 5vw, 64px); }
 .assignment-selectors { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 12px; }

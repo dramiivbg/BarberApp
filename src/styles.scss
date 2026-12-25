@@ -2,13 +2,52 @@
 html,
 body {
   min-width: 320px;
-  min-height: 100%;
+  min-height: 100dvh;
   margin: 0;
 }
 
+html {
+  overflow-x: hidden;
+  overflow-y: scroll !important;
+  height: auto !important;
+  max-height: none !important;
+  -webkit-overflow-scrolling: touch;
+}
+
 body {
+  height: auto;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100dvh;
   background: #f2efe7;
-  overflow-x: auto;
-  overflow-y: auto;
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
   overscroll-behavior: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+}
+
+app-root {
+  display: block;
+  height: auto !important;
+  min-height: 100dvh;
+  overflow: visible !important;
+  overflow-y: visible !important;
+}
+
+app-root > * {
+  height: auto !important;
+  min-height: 100dvh;
+  overflow: visible !important;
+  overflow-y: visible !important;
+  position: relative;
+}
+
+body:has(app-reservation-panel .backdrop) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: none;
 }

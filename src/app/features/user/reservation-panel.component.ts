@@ -56,9 +56,10 @@ interface AvailableSlot { value: string; label: string }
     }
   `,
   styles: `
-    .backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(21,21,24,.72); }
+    :host { display: contents; }
+    .backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(21,21,24,.72); box-sizing: border-box; }
     .dialog { width: min(440px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; border-radius: 4px; padding: 24px; background: #fbfaf6; box-sizing: border-box; }
-    .heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+    .heading { position: sticky; top: -24px; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; margin: -24px -24px 20px; padding: 20px 24px 16px; border-bottom: 1px solid #e2ded2; background: #fbfaf6; }
     .heading p { margin: 0 0 8px; color: #ef4b3f; font-size: 13px; font-weight: 900; }
     .heading h2 { margin: 0; font-family: Georgia, serif; font-size: 36px; }
     .close { width: 38px; height: 38px; border: 1px solid #d2cec2; border-radius: 50%; background: transparent; font-size: 24px; cursor: pointer; }
@@ -77,7 +78,17 @@ interface AvailableSlot { value: string; label: string }
     select { width: 100%; height: 52px; border: 1px solid #c9c4b7; border-radius: 3px; padding: 0 12px; background: #fff; }
     .confirm { position: sticky; bottom: 0; min-height: 44px; border: 0; border-radius: 3px; color: #fff; background: #151518; font-weight: 900; cursor: pointer; }
     .empty { color: #77736a; }
-    @media (max-width: 600px) { .backdrop { align-items: end; padding: 0; } .dialog { width: 100%; max-height: calc(100dvh - 12px); border-radius: 14px 14px 0 0; } .dates { grid-template-columns: repeat(7, minmax(48px, 1fr)); overflow-x: auto; } .times { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) {
+      .backdrop { align-items: end; padding: 0; height: 100dvh; overflow: hidden; }
+      .dialog { width: 100%; height: auto; max-height: calc(100dvh - 8px); margin: 0; border-radius: 14px 14px 0 0; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      .heading { top: 0; margin: 0 -16px 16px; padding: 16px; border-radius: 14px 14px 0 0; }
+      .heading h2 { font-size: 28px; }
+      .dates { display: flex; width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 8px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+      .date { min-width: 58px; width: 58px; flex: 0 0 58px; min-height: 72px; scroll-snap-align: start; }
+      .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      form { gap: 14px; }
+      .confirm { width: 100%; min-height: 52px; bottom: 0; border-radius: 6px; }
+    }
   `,
 })
 export class ReservationPanelComponent implements OnChanges {

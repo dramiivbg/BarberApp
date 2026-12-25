@@ -6,10 +6,34 @@ import { CreateCutRequest, CutResponse, PagedCutResponse, UpdateCutRequest } fro
 @Service()
 export class Cut {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:5277/api/cut';
+  private readonly backendUrl = 'http://localhost:5277';
+  private readonly apiUrl = `${this.backendUrl}/api/cut`;
+
+  getImageUrl(imageUrl: string | null | undefined): string | null {
+    const value = imageUrl?.trim();
+    if (!value) return null;
+    if (/^(https?:)?\/\//i.test(value) || /^data:image\//i.test(value) || /^blob:/i.test(value)) {
+      return value.startsWith('//') ? `http:${value}` : value;
+    }
+    return `${this.backendUrl}/${value.replace(/^\/+/, '')}`;
+  }
 
   create(request: CreateCutRequest): Observable<CutResponse> {
     return this.http.post<CutResponse>(this.apiUrl, request);
+  }
+
+  uploadImage(id: number, file: File): Observable<void> {
+    const allowedTypes = new Set(['image/png', 'image/svg+xml', 'image/webp']);
+    const allowedExtensions = /\.(png|svg|webp)$/i;
+    const hasAllowedFormat = file.type
+      ? allowedTypes.has(file.type.toLowerCase())
+      : allowedExtensions.test(file.name);
+    if (!hasAllowedFormat) {
+      throw new Error('Solo se aceptan imágenes PNG, SVG o WebP.');
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<void>(`${this.apiUrl}/${encodeURIComponent(String(id))}/image`, formData);
   }
 
   getAll(branchId: number, search?: string, pageNumber = 1, pageSize = 20): Observable<PagedCutResponse> {
