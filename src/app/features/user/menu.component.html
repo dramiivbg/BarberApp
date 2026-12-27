@@ -1,0 +1,35 @@
+<div class="menu-backdrop" role="presentation" (click)="closed.emit()">
+  <aside class="account-menu" role="dialog" aria-modal="true" aria-labelledby="account-menu-title" (click)="$event.stopPropagation()">
+    <header class="account-menu-header">
+      <div class="profile-avatar">{{ userInitials() }}</div>
+      <div>
+        <p id="account-menu-title">Mi cuenta</p>
+        <h2>{{ user()?.userName || 'Usuario' }}</h2>
+        <span>{{ user()?.email || '' }}</span>
+      </div>
+      <button type="button" class="account-menu-close" (click)="closed.emit()" aria-label="Cerrar menú">×</button>
+    </header>
+
+    <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+      <label>Nombre<input type="text" formControlName="userName" autocomplete="name" /></label>
+      <label>Correo<input type="email" formControlName="email" autocomplete="email" /></label>
+      <label>Teléfono<input type="tel" formControlName="phoneNumber" autocomplete="tel" /></label>
+      <div class="profile-password-grid">
+        <label>Nueva contraseña<input type="password" formControlName="password" autocomplete="new-password" placeholder="Opcional" /></label>
+        <label>Confirmar<input type="password" formControlName="confirmPassword" autocomplete="new-password" /></label>
+      </div>
+      <button type="submit" class="save-profile" [disabled]="isSaving()">{{ isSaving() ? 'Guardando...' : 'Guardar cambios' }}</button>
+    </form>
+
+    <nav class="account-menu-actions" aria-label="Acciones de cuenta">
+      <button type="button" class="menu-location" (click)="locationRequested.emit()">
+        <span class="menu-action-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>
+        </span>
+        <span><strong>Sucursales cercanas</strong><small>{{ nearbyCount() }} disponibles</small></span>
+        @if (nearbyCount() > 0) { <b>{{ nearbyCount() }}</b> }
+      </button>
+      <button type="button" class="menu-logout" (click)="loggedOut.emit()"><span aria-hidden="true">↪</span>Cerrar sesión</button>
+    </nav>
+  </aside>
+</div>

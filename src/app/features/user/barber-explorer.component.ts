@@ -8,7 +8,9 @@ import {
   BarberShopResponse,
   BranchResponse,
   CutResponse,
+  NearbyBranchResponse,
   ReservationResponse,
+  UserResponse,
   WorksHourResponse,
 } from '../../core/models/api.model';
 import { Barber } from '../../core/services/barber';
@@ -17,9 +19,12 @@ import { Branch } from '../../core/services/branch';
 import { Cut } from '../../core/services/cut';
 import { Reservation } from '../../core/services/reservation';
 import { WorksHour } from '../../core/services/works-hour';
+import { User } from '../../core/services/user';
 import { CutCatalogComponent } from './cut-catalog.component';
 import { BranchReservationsComponent } from './branch-reservations.component';
 import { ReservationPanelComponent } from './reservation-panel.component';
+import { MapComponent } from './map.component';
+import { MenuComponent } from './menu.component';
 import Swal from 'sweetalert2';
 
 interface AvailableDate {
@@ -39,7 +44,7 @@ interface AvailableSlot {
   selector: 'app-barber-explorer',
   templateUrl: './barber-explorer.component.html',
   styleUrls: ['./barber-explorer.component.scss'],
-  imports: [ReactiveFormsModule, RouterLink, CutCatalogComponent, BranchReservationsComponent, ReservationPanelComponent],
+  imports: [ReactiveFormsModule, RouterLink, CutCatalogComponent, BranchReservationsComponent, ReservationPanelComponent, MapComponent, MenuComponent],
 })
 export class BarberExplorerComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
@@ -50,8 +55,11 @@ export class BarberExplorerComponent implements OnInit, OnDestroy {
   private readonly barbers = inject(Barber);
   private readonly reservations = inject(Reservation);
   private readonly worksHours = inject(WorksHour);
+  private readonly userApi = inject(User);
   private readonly formBuilder = inject(FormBuilder);
   private routeSubscription?: Subscription;
+  private nearbyRequestInFlight = false;
+  private nearbyLocationKey = '';
 
   readonly shops = signal<BarberShopResponse[]>([]);
   readonly shop = signal<BarberShopResponse | null>(null);
@@ -72,6 +80,12 @@ export class BarberExplorerComponent implements OnInit, OnDestroy {
   readonly selectedCut = signal<CutResponse | null>(null);
   readonly reservationsRefresh = signal(0);
   readonly branchSection = signal<'cuts' | 'reservations'>('cuts');
+  readonly nearbyBranches = signal<NearbyBranchResponse[]>([]);
+  readonly isMapOpen = signal(false);
+  readonly nearbyStatus = signal<'idle' | 'loading' | 'ready' | 'empty' | 'denied' | 'error'>('idle');
+  readonly nearbyLocationMessage = signal('');
+  readonly isMenuOpen = signal(false);
+  readonly loggedUser = signal<UserResponse | null>(null);
 
   readonly reservationForm = this.formBuilder.nonNullable.group({
     barberId: ['', Validators.required],
@@ -80,6 +94,7 @@ export class BarberExplorerComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    this.loadLoggedUser();
     this.routeSubscription = this.route.paramMap.subscribe((params) => {
       const shopId = Number(params.get('shopId'));
       const branchId = Number(params.get('branchId'));
@@ -95,6 +110,44 @@ export class BarberExplorerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.routeSubscription?.unsubscribe();
+  }
+
+  openMenu(): void {
+    this.isMenuOpen.set(true);
+  }
+
+  closeMenu(): void {
+    this.isMenuOpen.set(false);
+  }
+
+  userInitials(): string {
+    const name = this.loggedUser()?.userName?.trim();
+    if (!name) return 'U';
+    return name.split(/\s+/).filter(Boolean).slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('');
+  }
+
+  openNearbyMap(): void {
+    this.isMenuOpen.set(false);
+    this.isMapOpen.set(true);
+    if (this.nearbyStatus() === 'idle') {
+      this.loadNearbyBranches();
+    }
+  }
+
+  retryNearbyLocation(): void {
+    this.nearbyLocationKey = '';
+    this.loadNearbyBranches();
+  }
+
+  closeNearbyMap(): void {
+    this.isMapOpen.set(false);
+  }
+
+  reserveFromMap(branchId: number): void {
+    this.closeNearbyMap();
+    this.openBranch(branchId);
   }
 
   openShop(shopId: number): void {
@@ -330,8 +383,117 @@ export class BarberExplorerComponent implements OnInit, OnDestroy {
     localStorage.removeItem('barber_access_token');
     localStorage.removeItem('barber_refresh_token');
     localStorage.removeItem('barber_selected_role');
+    localStorage.removeItem('barber_owner_id');
     sessionStorage.removeItem('barber_session_type');
     void this.router.navigate(['/login']);
+  }
+
+  private loadLoggedUser(): void {
+    const ownerId = localStorage.getItem('barber_owner_id');
+    if (!ownerId) return;
+
+    this.userApi.getById(ownerId).subscribe({
+      next: (user) => {
+        this.loggedUser.set(user);
+      },
+      error: () => {
+        const accessToken = localStorage.getItem('barber_access_token');
+        if (!accessToken) return;
+        try {
+          const payload = accessToken.split('.')[1];
+          const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+          const decoded = decodeURIComponent(atob(normalized).split('').map((character) =>
+            `%${character.charCodeAt(0).toString(16).padStart(2, '0')}`).join(''));
+          const claims = JSON.parse(decoded) as Record<string, unknown>;
+          const fallbackUser: UserResponse = {
+            id: ownerId,
+            userName: this.firstClaim(claims, ['name', 'unique_name', 'preferred_username']) || 'Usuario',
+            email: this.firstClaim(claims, ['email', 'upn']) || '',
+            phoneNumber: this.firstClaim(claims, ['phone', 'phoneNumber']) || null,
+            emailConfirmed: true,
+            isActive: true,
+            roles: [],
+          };
+          this.loggedUser.set(fallbackUser);
+        } catch {
+          this.loggedUser.set(null);
+        }
+      },
+    });
+  }
+
+  private firstClaim(claims: Record<string, unknown>, names: string[]): string {
+    for (const name of names) {
+      const value = claims[name];
+      if (typeof value === 'string' && value.trim()) return value;
+    }
+    return '';
+  }
+
+  private loadNearbyBranches(): void {
+    if (this.nearbyRequestInFlight) return;
+    if (!navigator.geolocation) {
+      this.nearbyStatus.set('denied');
+      this.nearbyLocationMessage.set('Este navegador no ofrece geolocalización.');
+      this.nearbyBranches.set([]);
+      return;
+    }
+
+    this.nearbyStatus.set('loading');
+    this.nearbyLocationMessage.set('Solicitando tu ubicación actual...');
+    this.nearbyRequestInFlight = true;
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          this.nearbyStatus.set('denied');
+          this.nearbyLocationMessage.set('El navegador no devolvió coordenadas válidas.');
+          this.nearbyBranches.set([]);
+          this.nearbyRequestInFlight = false;
+          return;
+        }
+        this.nearbyLocationMessage.set(`Ubicación obtenida: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}.`);
+        const locationKey = `${latitude.toFixed(5)},${longitude.toFixed(5)},10`;
+        this.nearbyLocationKey = locationKey;
+        this.requestNearby(latitude, longitude, 10);
+      },
+      (error) => {
+        this.nearbyRequestInFlight = false;
+        this.nearbyStatus.set('denied');
+        if (error.code === error.PERMISSION_DENIED) {
+          this.nearbyLocationMessage.set('El permiso de ubicación está denegado. Actívalo en el sitio y vuelve a intentarlo.');
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          this.nearbyLocationMessage.set('La ubicación no está disponible en este momento. Revisa los servicios de ubicación del dispositivo.');
+        } else if (error.code === error.TIMEOUT) {
+          this.nearbyLocationMessage.set('La ubicación tardó demasiado en responder. Vuelve a intentarlo.');
+        } else {
+          this.nearbyLocationMessage.set('No fue posible obtener tu ubicación.');
+        }
+        this.nearbyBranches.set([]);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  }
+
+  private requestNearby(latitude: number, longitude: number, radiusKm: number): void {
+    this.branches.getNearby(latitude, longitude, radiusKm).subscribe({
+      next: (branches) => {
+        this.nearbyRequestInFlight = false;
+        this.nearbyBranches.set(branches);
+        this.nearbyStatus.set(branches.length > 0 ? 'ready' : 'empty');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.nearbyRequestInFlight = false;
+        this.nearbyStatus.set('error');
+        this.nearbyLocationMessage.set(
+          error.status === 500
+            ? 'El servidor devolvió un error 500 al buscar sucursales cercanas.'
+            : `No fue posible consultar sucursales cercanas (HTTP ${error.status}).`,
+        );
+        this.nearbyBranches.set([]);
+      },
+    });
   }
 
 

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
-import { BranchResponse, CreateBranchRequest, PagedBranchResponse, SetBranchStatusRequest, UpdateBranchRequest } from '../models/api.model';
+import { BranchResponse, CreateBranchRequest, NearbyBranchResponse, PagedBranchResponse, SetBranchStatusRequest, UpdateBranchRequest } from '../models/api.model';
 
 @Service()
 export class Branch {
@@ -23,6 +23,14 @@ export class Branch {
 
   getById(id: number): Observable<BranchResponse> {
     return this.http.get<BranchResponse>(`${this.apiUrl}/${encodeURIComponent(String(id))}`);
+  }
+
+  getNearby(latitude: number, longitude: number, radiusKm = 10): Observable<NearbyBranchResponse[]> {
+    const params = new HttpParams()
+      .set('latitude', String(latitude))
+      .set('longitude', String(longitude))
+      .set('radiusKm', String(radiusKm));
+    return this.http.get<NearbyBranchResponse[]>(`${this.apiUrl}/nearby`, { params });
   }
 
   update(id: number, request: UpdateBranchRequest): Observable<BranchResponse> {

@@ -1,10 +1,35 @@
 <main class="explorer-shell">
   <header class="topbar">
+    <button type="button" class="menu-trigger" (click)="openMenu()" aria-label="Abrir menú">
+      <span></span><span></span><span></span>
+    </button>
     <a class="brand" routerLink="/explore">BARBER <strong>APP</strong></a>
-    <nav class="topbar-actions" aria-label="Cuenta">
-      <button type="button" class="logout" (click)="logout()">Cerrar sesión</button>
-    </nav>
+    <button type="button" class="topbar-avatar" (click)="openMenu()" [attr.aria-label]="'Abrir perfil de ' + (loggedUser()?.userName || 'usuario')">
+      {{ userInitials() }}
+    </button>
   </header>
+
+  @if (isMenuOpen()) {
+    <app-menu
+      [user]="loggedUser()"
+      [nearbyCount]="nearbyBranches().length"
+      (closed)="closeMenu()"
+      (locationRequested)="openNearbyMap()"
+      (loggedOut)="logout()"
+      (profileSaved)="loggedUser.set($event)"
+    />
+  }
+
+  @if (isMapOpen()) {
+    <app-map
+      [branches]="nearbyBranches()"
+      [status]="nearbyStatus()"
+      [locationMessage]="nearbyLocationMessage()"
+      (closed)="closeNearbyMap()"
+      (reserve)="reserveFromMap($event)"
+      (retryLocation)="retryNearbyLocation()"
+    />
+  }
 
   <section class="explorer-content">
     <nav class="breadcrumb" aria-label="Ruta de navegación">

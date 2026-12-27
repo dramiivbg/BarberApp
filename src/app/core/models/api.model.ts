@@ -182,6 +182,17 @@ export interface PagedBranchResponse {
   totalCount: number;
 }
 
+export interface NearbyBranchResponse {
+  id: number;
+  barberShopId: number;
+  barberShopName: string;
+  address: string;
+  city: string;
+  phoneNumber: string;
+  isMainBranch: boolean;
+  distanceKm: number;
+}
+
 export interface PagedCommentResponse {
   items: CommentResponse[];
   pageNumber: number;

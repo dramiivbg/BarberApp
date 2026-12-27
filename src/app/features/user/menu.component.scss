@@ -1,0 +1,25 @@
+.menu-backdrop { position: fixed; z-index: 25; inset: 0; background: rgba(21,21,24,.68); }
+.account-menu { width: min(390px, calc(100% - 24px)); height: 100dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid #d2cec2; padding: 24px; background: #fbfaf6; box-shadow: 20px 0 60px rgba(0,0,0,.22); }
+.account-menu-header { display: grid; grid-template-columns: 58px minmax(0, 1fr) 38px; align-items: center; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid #d2cec2; }
+.profile-avatar { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; color: #f7f4ec; background: #151518; font-family: Georgia, serif; font-size: 20px; }
+.account-menu-header p { margin: 0 0 4px; color: #ef4b3f; font-size: 12px; font-weight: 900; }
+.account-menu-header h2 { overflow: hidden; margin: 0 0 3px; font-family: Georgia, serif; font-size: 22px; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-header span { display: block; overflow: hidden; color: #77736a; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-close { width: 38px; height: 38px; border: 1px solid #d2cec2; border-radius: 50%; background: transparent; font-size: 24px; cursor: pointer; }
+.profile-form { display: grid; gap: 12px; padding: 20px 0; }
+.profile-form label { display: grid; gap: 7px; color: #77736a; font-size: 12px; font-weight: 900; }
+.profile-form input { width: 100%; height: 46px; box-sizing: border-box; border: 1px solid #c9c4b7; border-radius: 3px; padding: 0 11px; background: #fff; color: #151518; font: inherit; }
+.profile-password-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.save-profile { min-height: 46px; border: 0; border-radius: 3px; color: #fff; background: #151518; font: inherit; font-weight: 900; cursor: pointer; }
+.save-profile:disabled { cursor: wait; opacity: .65; }
+.account-menu-actions { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid #d2cec2; }
+.menu-location { min-height: 64px; display: grid; grid-template-columns: 42px minmax(0,1fr) auto; align-items: center; gap: 10px; border: 1px solid #d2cec2; border-radius: 3px; padding: 8px 10px; color: #151518; background: #fff; text-align: left; cursor: pointer; }
+.menu-action-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: #ef4b3f; background: #f6e9e5; }
+.menu-action-icon svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.menu-location strong, .menu-location small { display: block; }
+.menu-location strong { font-size: 13px; }
+.menu-location small { margin-top: 3px; color: #77736a; }
+.menu-location b { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #ef4b3f; font-size: 11px; }
+.menu-logout { min-height: 48px; border: 0; border-radius: 3px; color: #ef4b3f; background: #f6e9e5; font: inherit; font-weight: 900; cursor: pointer; }
+.menu-logout span { margin-right: 7px; }
+@media (max-width: 600px) { .account-menu { width: calc(100% - 24px); padding: 18px 16px; } .profile-password-grid { grid-template-columns: 1fr; } }
