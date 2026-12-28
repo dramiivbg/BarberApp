@@ -1,5 +1,5 @@
-.map-backdrop { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(21,21,24,.78); }
-.nearby-map-dialog { width: min(920px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; border-radius: 5px; padding: 24px; background: #fbfaf6; box-shadow: 0 24px 80px rgba(0,0,0,.32); box-sizing: border-box; }
+.map-backdrop { position: fixed; z-index: 30; inset: 0; overflow: hidden; background: rgba(21,21,24,.78); }
+.nearby-map-dialog { position: fixed; z-index: 31; top: 50%; left: 50%; width: min(920px, calc(100vw - 40px)); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; border-radius: 5px; padding: 24px; background: #fbfaf6; box-shadow: 0 24px 80px rgba(0,0,0,.32); box-sizing: border-box; transform: translate(-50%, -50%); }
 .nearby-map-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
 .nearby-map-header p { margin: 0 0 5px; color: #ef4b3f; font-size: 12px; font-weight: 900; }
 .nearby-map-header h2 { margin: 0; font-family: Georgia, serif; font-size: 38px; letter-spacing: -.03em; }
@@ -25,4 +25,19 @@
 .selected-sucursal button { min-height: 48px; margin-top: auto; border: 0; border-radius: 3px; padding: 0 14px; color: #fff; background: #151518; font: inherit; font-weight: 900; cursor: pointer; }
 .location-note { margin: 12px 0 0; color: #77736a; font-size: 12px; }
 @media (max-width: 900px) { .nearby-map-layout { grid-template-columns: minmax(0, 1fr) 240px; } }
-@media (max-width: 600px) { .map-backdrop { align-items: end; padding: 0; } .nearby-map-dialog { width: 100%; max-height: calc(100dvh - 12px); border-radius: 14px 14px 0 0; padding: 18px 16px 20px; } .nearby-map-header h2 { font-size: 30px; } .nearby-map-layout { grid-template-columns: 1fr; } .map-canvas { min-height: 330px; } .selected-sucursal { min-height: 210px; } .selected-state { margin-bottom: 28px; } }
+@media (max-width: 600px) {
+  .map-backdrop {
+    padding: 0;
+  }
+  .nearby-map-dialog {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 14px;
+    padding: 18px 16px 20px;
+  }
+  .nearby-map-header h2 { font-size: 30px; }
+  .nearby-map-layout { grid-template-columns: 1fr; }
+  .map-canvas { min-height: 330px; }
+  .selected-sucursal { min-height: 210px; }
+  .selected-state { margin-bottom: 28px; }
+}
