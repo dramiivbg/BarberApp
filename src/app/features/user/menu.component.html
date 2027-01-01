@@ -10,6 +10,7 @@
       <button type="button" class="account-menu-close" (click)="closed.emit()" aria-label="Cerrar menú">×</button>
     </header>
 
+    <div class="account-menu-content">
     <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
       <label>Nombre<input type="text" formControlName="userName" autocomplete="name" /></label>
       <label>Correo<input type="email" formControlName="email" autocomplete="email" /></label>
@@ -22,6 +23,22 @@
     </form>
 
     <nav class="account-menu-actions" aria-label="Acciones de cuenta">
+      @if (adminMode()) {
+        <button type="button" class="menu-location" (click)="panelSelected.emit('shops')">
+          <span><strong>Barberías y sucursales</strong><small>Administrar establecimientos</small></span>
+        </button>
+        <button type="button" class="menu-location" (click)="panelSelected.emit('normal-users')">
+          <span><strong>Usuarios</strong><small>Administrar usuarios registrados</small></span>
+        </button>
+        @if (isSuperAdmin()) {
+          <button type="button" class="menu-location" (click)="panelSelected.emit('users')">
+            <span><strong>Administradores</strong><small>Administrar cuentas administrativas</small></span>
+          </button>
+          <button type="button" class="menu-location" (click)="panelSelected.emit('assignments')">
+            <span><strong>Asignar sucursales</strong><small>Vincular administradores y sucursales</small></span>
+          </button>
+        }
+      } @else {
       <button type="button" class="menu-location" (click)="locationRequested.emit()">
         <span class="menu-action-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>
@@ -29,7 +46,9 @@
         <span><strong>Sucursales cercanas</strong><small>{{ nearbyCount() }} disponibles</small></span>
         @if (nearbyCount() > 0) { <b>{{ nearbyCount() }}</b> }
       </button>
+      }
       <button type="button" class="menu-logout" (click)="loggedOut.emit()"><span aria-hidden="true">↪</span>Cerrar sesión</button>
     </nav>
+    </div>
   </aside>
 </div>

@@ -13,6 +13,7 @@ import { AdminUsersComponent } from './admin-users.component';
 import { BranchManagementComponent } from './branch-management.component';
 import { AssignmentManagementComponent } from './assignment-management.component';
 import { UsersComponent } from './users.component';
+import { MenuComponent } from '../user/menu.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -25,6 +26,7 @@ import { UsersComponent } from './users.component';
     BranchManagementComponent,
     AssignmentManagementComponent,
     UsersComponent,
+    MenuComponent,
   ],
 })
 export class DashboardComponent implements OnInit {
@@ -50,6 +52,9 @@ export class DashboardComponent implements OnInit {
   readonly loggedUser = signal<UserResponse | null>(null);
   readonly isProfileOpen = signal(false);
   readonly isProfileSaving = signal(false);
+  readonly isAccountMenuOpen = signal(false);
+  readonly isCreateShopExpanded = signal(false);
+  readonly isCreateBranchExpanded = signal(false);
   readonly shopForm = this.formBuilder.nonNullable.group({
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
@@ -57,8 +62,11 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly branchForm = this.formBuilder.nonNullable.group({
-    address: ['', Validators.required],
-    city: ['', Validators.required],
+    streetNumber: ['', Validators.required],
+    addressBlock: ['', Validators.required],
+    addressSuffix: ['', Validators.required],
+    cityName: ['', Validators.required],
+    municipality: ['', Validators.required],
     phoneNumber: ['', Validators.required],
     isMainBranch: [false],
   });
@@ -70,8 +78,11 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly branchEditForm = this.formBuilder.nonNullable.group({
-    address: ['', Validators.required],
-    city: ['', Validators.required],
+    streetNumber: ['', Validators.required],
+    addressBlock: ['', Validators.required],
+    addressSuffix: ['', Validators.required],
+    cityName: ['', Validators.required],
+    municipality: ['', Validators.required],
     phoneNumber: ['', Validators.required],
     isMainBranch: [false],
   });
@@ -94,6 +105,25 @@ export class DashboardComponent implements OnInit {
 
   selectPanel(panel: 'shops' | 'users' | 'normal-users' | 'assignments'): void {
     this.activePanel.set(panel);
+  }
+
+  openAccountMenu(): void {
+    this.isAccountMenuOpen.set(true);
+  }
+
+  closeAccountMenu(): void {
+    this.isAccountMenuOpen.set(false);
+  }
+
+  selectAccountPanel(panel: 'shops' | 'users' | 'normal-users' | 'assignments'): void {
+    this.selectPanel(panel);
+    this.closeAccountMenu();
+  }
+
+  userInitials(): string {
+    const name = this.loggedUser()?.userName.trim() ?? '';
+    if (!name) return 'A';
+    return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
   }
 
   openProfile(): void {
@@ -364,17 +394,27 @@ export class DashboardComponent implements OnInit {
     }
 
     const value = this.branchForm.getRawValue();
+    const address = this.formatAddress(value.streetNumber, value.addressBlock, value.addressSuffix);
+    const city = this.formatCity(value.cityName, value.municipality);
     this.branches
       .create({
         barberShopId: shopId,
-        address: value.address,
-        city: value.city,
+        address,
+        city,
         phoneNumber: value.phoneNumber,
         isMainBranch: value.isMainBranch,
       })
       .subscribe({
         next: (branch) => {
-          this.branchForm.reset({ address: '', city: '', phoneNumber: '', isMainBranch: false });
+          this.branchForm.reset({
+            streetNumber: '',
+            addressBlock: '',
+            addressSuffix: '',
+            cityName: '',
+            municipality: '',
+            phoneNumber: '',
+            isMainBranch: false,
+          });
           this.loadShops();
           this.selectShop(shopId);
           if (branch.isMainBranch) this.selectBranch(branch.id);
@@ -429,9 +469,14 @@ export class DashboardComponent implements OnInit {
     if (!this.isSuperAdmin()) return;
     this.editingBranchId.set(branch.id);
     this.editingShopId.set(null);
+    const addressParts = this.parseAddress(branch.address);
+    const cityParts = this.parseCity(branch.city);
     this.branchEditForm.reset({
-      address: branch.address,
-      city: branch.city,
+      streetNumber: addressParts.streetNumber,
+      addressBlock: addressParts.addressBlock,
+      addressSuffix: addressParts.addressSuffix,
+      cityName: cityParts.cityName,
+      municipality: cityParts.municipality,
       phoneNumber: branch.phoneNumber,
       isMainBranch: branch.isMainBranch,
     });
@@ -447,11 +492,13 @@ export class DashboardComponent implements OnInit {
       return;
     }
     const value = this.branchEditForm.getRawValue();
+    const address = this.formatAddress(value.streetNumber, value.addressBlock, value.addressSuffix);
+    const city = this.formatCity(value.cityName, value.municipality);
     this.branches
       .update(branch.id, {
         barberShopId: branch.barberShopId,
-        address: value.address,
-        city: value.city,
+        address,
+        city,
         phoneNumber: value.phoneNumber,
         isMainBranch: value.isMainBranch,
       })
@@ -513,5 +560,29 @@ export class DashboardComponent implements OnInit {
   private apiError(error: HttpErrorResponse): string {
     const detail = error.error?.detail;
     return typeof detail === 'string' ? detail : 'No se pudo completar la solicitud.';
+  }
+
+  private formatAddress(streetNumber: string, addressBlock: string, addressSuffix: string): string {
+    return `Calle ${streetNumber.trim()} #${addressBlock.trim()}-${addressSuffix.trim()}`;
+  }
+
+  private formatCity(cityName: string, municipality: string): string {
+    return `${cityName.trim()}, ${municipality.trim()}`;
+  }
+
+  private parseAddress(address: string): {
+    streetNumber: string;
+    addressBlock: string;
+    addressSuffix: string;
+  } {
+    const match = address.match(/^Calle\s+(.+?)\s+#(.+?)-(.+)$/i);
+    return match
+      ? { streetNumber: match[1].trim(), addressBlock: match[2].trim(), addressSuffix: match[3].trim() }
+      : { streetNumber: address, addressBlock: '', addressSuffix: '' };
+  }
+
+  private parseCity(city: string): { cityName: string; municipality: string } {
+    const [cityName = '', municipality = ''] = city.split(',').map((part) => part.trim());
+    return { cityName, municipality };
   }
 }

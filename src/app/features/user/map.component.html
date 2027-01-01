@@ -9,25 +9,6 @@
     </header>
 
     <div class="nearby-map-layout">
-      <div class="map-canvas" aria-label="Mapa de sucursales cercanas">
-        <div class="map-road road-one"></div>
-        <div class="map-road road-two"></div>
-        <div class="map-road road-three"></div>
-        <div class="user-position" title="Tu ubicación"><span></span></div>
-        @for (mapBranch of branches(); track mapBranch.id) {
-          <button
-            type="button"
-            class="map-marker"
-            [class.active]="selectedBranch()?.id === mapBranch.id"
-            [ngStyle]="markerStyle(mapBranch)"
-            (click)="selectBranch(mapBranch)"
-            [attr.aria-label]="mapBranch.address"
-          >
-            <span>B</span>
-          </button>
-        }
-      </div>
-
       @if (status() === 'loading') {
         <article class="selected-sucursal empty-sucursal">
           <h3>Buscando sucursales</h3>
@@ -50,16 +31,23 @@
           <h3>No encontramos sucursales</h3>
           <p>No hay sucursales registradas cerca de tu ubicación, incluso dentro de 500 km.</p>
         </article>
-      } @else if (selectedBranch(); as mapBranch) {
-        <article class="selected-sucursal">
-          <span class="selected-state">{{ mapBranch.isMainBranch ? 'Principal' : 'Sucursal activa' }}</span>
-          <h3>{{ mapBranch.barberShopName }}</h3>
-          <p>{{ mapBranch.address }}</p>
-          <p class="selected-city">{{ mapBranch.city }}</p>
-          <p class="selected-phone">{{ mapBranch.phoneNumber }}</p>
-          <p class="selected-distance">{{ mapBranch.distanceKm | number:'1.1-1' }} km de distancia</p>
-          <button type="button" (click)="reserve.emit(mapBranch.id)">Reservar en esta sucursal</button>
-        </article>
+      } @else {
+        <div class="branches-panel" aria-label="Sucursales cercanas">
+          @for (branch of branches(); track branch.id) {
+          <article class="selected-sucursal">
+            <span class="selected-state">{{ branch.isMainBranch ? 'Principal' : 'Sucursal activa' }}</span>
+            <h3>{{ branch.barberShopName }}</h3>
+            <p>{{ branch.address }}</p>
+            <p class="selected-city">{{ branch.city }}</p>
+            <p class="selected-phone">{{ branch.phoneNumber }}</p>
+            <p class="selected-distance">{{ branch.distanceKm | number:'1.1-1' }} km de distancia</p>
+            <div class="sucursal-actions">
+              <button type="button" (click)="reserve.emit(branch.id)">Reservar en esta sucursal</button>
+              <a [href]="googleMapsUrl(branch)" target="_blank" rel="noopener noreferrer">Ver con Google Maps</a>
+            </div>
+          </article>
+          }
+        </div>
       }
     </div>
 

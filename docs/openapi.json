@@ -6986,6 +6986,8 @@
           "city",
           "phoneNumber",
           "isMainBranch",
+          "latitude",
+          "longitude",
           "distanceKm"
         ],
         "type": "object",
@@ -7020,6 +7022,22 @@
           },
           "isMainBranch": {
             "type": "boolean"
+          },
+          "latitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           },
           "distanceKm": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",

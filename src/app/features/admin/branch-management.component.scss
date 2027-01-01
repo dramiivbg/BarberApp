@@ -23,17 +23,149 @@
 .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .add-button { min-height: 42px; border: 0; border-radius: 4px; background: #ffb000; color: #111114; font: inherit; font-weight: 900; cursor: pointer; }
 .management-list { display: grid; align-content: start; gap: 8px; }
+.scrollable-management-list { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-gutter: stable; }
+.scrollable-management-list article.management-item {
+  min-height: 210px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: start;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.scrollable-management-list article.management-item > .management-cut,
+.scrollable-management-list article.management-item > div:not(.item-actions) {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.scrollable-management-list article.management-item > .management-cut {
+  width: calc(100% + 14px);
+  max-width: calc(100% + 14px);
+  margin-left: -14px;
+  padding: 0;
+  overflow: hidden;
+}
+.scrollable-management-list article.management-item > .item-actions {
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-end;
+  align-self: end;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #ece8de;
+  position: relative;
+  z-index: 2;
+}
+.scrollable-management-list article.management-item > div:not(.item-actions) {
+  align-self: stretch;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+
+@media (min-width: 901px) {
+  .scrollable-management-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .branch-reservations.scrollable-management-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scrollable-management-list article.management-item {
+    min-height: 86px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+  .scrollable-management-list article.management-item > div:not(.item-actions) {
+    max-width: none;
+    padding-right: 24px;
+  }
+  .scrollable-management-list article.management-item > .item-actions {
+    min-width: 190px;
+  }
+  .scrollable-management-list article.management-item > div:not(.item-actions) strong,
+  .scrollable-management-list article.management-item > div:not(.item-actions) span,
+  .scrollable-management-list article.management-item > div:not(.item-actions) small {
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .scrollable-management-list article.management-item > .item-actions {
+    width: auto;
+    min-width: 170px;
+    align-self: center;
+    justify-content: flex-end;
+    margin: 0 0 0 18px;
+    padding: 0;
+    border-top: 0;
+  }
+  .scrollable-management-list article.management-item > div:not(.item-actions) {
+    align-self: center;
+    padding-bottom: 0;
+  }
+  .scrollable-management-list article.management-item > .management-cut {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    transform: none;
+  }
+  .scrollable-management-list .management-cut-image {
+    width: 96px;
+    height: 96px;
+    flex-basis: 96px;
+  }
+}
 .management-list article { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #d5d1c6; border-radius: 6px; padding: 12px 14px; background: #fff; }
 .management-list article > div { display: grid; gap: 3px; }
-.management-cut { display: flex !important; align-items: center; grid-template-columns: none !important; gap: 12px !important; }
+.management-cut { width: 100%; min-width: 0; display: flex !important; flex-direction: row; align-items: center; justify-content: flex-start; grid-template-columns: none !important; gap: 12px !important; }
 .management-cut-copy { display: grid; gap: 3px; }
-.management-cut-image { width: 96px; height: 96px; display: grid; flex: 0 0 96px; place-items: center; overflow: hidden; border-radius: 4px; background: #26262a; }
+.management-cut-copy { min-width: 0; overflow-wrap: anywhere; }
+.management-cut-copy strong,
+.management-cut-copy span,
+.management-cut-copy b { max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.management-cut-image { width: 120px; height: 120px; display: grid; flex: 0 0 120px; place-items: center; overflow: hidden; border-radius: 4px; background: #26262a; }
 .management-cut-image img { width: 100%; height: 100%; object-fit: cover; }
 .management-cut-image.no-image span { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid #706d64; border-radius: 50%; color: #fff; font-family: Georgia, serif; font-size: 22px; }
 .management-list article span, .management-list article small { color: #68665f; font-size: 12px; }
 .branch-reservations { grid-template-columns: 1fr; }
+.branch-reservations.scrollable-management-list { max-height: 420px; }
+.branch-reservations.scrollable-management-list .reservation-management-item {
+  min-height: 96px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  box-sizing: border-box;
+}
+.branch-reservations.scrollable-management-list .reservation-management-item > .item-actions {
+  width: auto;
+  min-width: 170px;
+  justify-content: flex-end;
+  margin-left: 18px;
+  border-top: 0;
+  padding: 0;
+}
 .reservation-management-item { min-height: 78px; }
 .management-item.editing { align-items: flex-start; }
+.scrollable-management-list article.management-item.editing {
+  min-height: 0;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  overflow: visible;
+}
+.management-item.editing .item-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.management-item.editing .item-actions button { flex: 0 1 auto; }
 .item-actions { display: flex; justify-content: flex-end; gap: 7px; }
 .edit-button, .save-button, .secondary-button { min-height: 36px; border-radius: 4px; padding: 0 10px; font: inherit; font-weight: 800; cursor: pointer; }
 .edit-button { border: 1px solid #d5d1c6; background: #fff; color: #111114; }
@@ -43,6 +175,11 @@
 .item-edit-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 800; }
 .item-edit-form input, .item-edit-form select, .item-edit-form textarea { width: 100%; min-height: 40px; box-sizing: border-box; border: 1px solid #c9c4b7; border-radius: 4px; padding: 8px 10px; background: #fff; font: inherit; }
 .item-edit-form textarea { min-height: 72px; resize: vertical; }
+.edit-modal-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: 20px; background: rgba(17,17,20,.72); }
+.edit-modal { width: min(520px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; box-sizing: border-box; border-radius: 10px; padding: 20px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.32); }
+.edit-modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.edit-modal-heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; }
+.edit-modal-heading button { width: 38px; height: 38px; border: 1px solid #d5d1c6; border-radius: 50%; background: #fff; font-size: 24px; cursor: pointer; }
 .delete-button { min-height: 36px; border: 1px solid #efbbb5; border-radius: 4px; padding: 0 10px; background: #fffafa; color: #b42318; font: inherit; font-weight: 800; cursor: pointer; }
 .muted, .loading { color: #68665f; }
 .form-message, .success-message { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #b42318; background: #fcebe8; }
@@ -74,6 +211,21 @@ button:disabled { opacity: .65; cursor: wait; }
   .modal-actions button { width: 100%; }
 }
 
+@media (min-width: 901px) {
+  .scrollable-management-list article.management-item.editing .item-edit-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scrollable-management-list article.management-item.editing .item-edit-form > label,
+  .scrollable-management-list article.management-item.editing .item-edit-form > .time-grid,
+  .scrollable-management-list article.management-item.editing .item-edit-form > .item-actions {
+    grid-column: 1 / -1;
+  }
+  .scrollable-management-list article.management-item.editing .item-edit-form > label:nth-child(1),
+  .scrollable-management-list article.management-item.editing .item-edit-form > label:nth-child(3) {
+    grid-column: auto;
+  }
+}
+
 @media (max-width: 600px) {
   .branch-management { padding: 24px 16px 36px; }
   .management-heading h2 { font-size: 28px; }
@@ -83,7 +235,10 @@ button:disabled { opacity: .65; cursor: wait; }
   .management-form { padding: 14px; }
   .time-grid { grid-template-columns: 1fr; }
   .management-list article { align-items: stretch; flex-direction: column; }
-  .item-actions { width: 100%; justify-content: stretch; }
+  .scrollable-management-list article.management-item { min-height: 210px; overflow: visible; grid-template-columns: minmax(0, 1fr); }
+  .scrollable-management-list article.management-item.editing { min-height: 0; }
+  .scrollable-management-list article.management-item > .item-actions { width: 100%; min-width: 0; display: flex; flex-direction: row; align-self: auto; justify-content: flex-end; }
+  .item-actions { width: 100%; display: flex; flex-direction: row; justify-content: stretch; }
   .item-actions button { flex: 1; min-height: 44px; }
   .modal-backdrop { align-items: end; padding: 0; }
   .modal-panel { width: 100%; max-height: calc(100dvh - 16px); border-radius: 12px 12px 0 0; }
@@ -91,4 +246,6 @@ button:disabled { opacity: .65; cursor: wait; }
   .modal-form { padding: 16px; }
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions button { min-height: 44px; }
+  .edit-modal-backdrop { align-items: end; padding: 0; }
+  .edit-modal { width: 100%; max-height: calc(100dvh - 16px); border-radius: 12px 12px 0 0; padding: 18px 16px; }
 }

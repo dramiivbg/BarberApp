@@ -1,49 +1,16 @@
 <main class="dashboard-shell">
-  <header class="topbar">
-    <a class="brand" routerLink="/admin">BARBER <strong>APP</strong></a>
-    <nav class="topbar-account" aria-label="Cuenta">
-      @if (loggedUser()) {
-        <button type="button" class="logged-user" (click)="openProfile()" [attr.aria-label]="'Editar usuario ' + loggedUser()!.userName">
-          <span>{{ loggedUser()!.userName }}</span>
-          <small>{{ loggedUser()!.email }}</small>
-        </button>
-      }
-      <button type="button" class="logout" (click)="logout()">Cerrar sesión</button>
-    </nav>
-  </header>
-
   <section class="workspace">
     <nav class="side-menu" aria-label="Navegación del panel">
-      <p>Panel</p>
-      <button
-        type="button"
-        [class.active]="activePanel() === 'shops'"
-        (click)="selectPanel('shops')"
-      >
-        <span>Barberías y sucursales</span>
-      </button>
-      <button
-        type="button"
-        [class.active]="activePanel() === 'normal-users'"
-        (click)="selectPanel('normal-users')"
-      >
-        <span>Usuarios</span>
-      </button>
-      @if (isSuperAdmin()) {
-      <button
-        type="button"
-        [class.active]="activePanel() === 'users'"
-        (click)="selectPanel('users')"
-      >
-        <span>Administradores</span>
-      </button>
-      <button
-        type="button"
-        [class.active]="activePanel() === 'assignments'"
-        (click)="selectPanel('assignments')"
-      >
-        <span>Asignar sucursales</span>
-      </button>
+      <a class="brand" routerLink="/admin">BARBER <strong>APP</strong></a>
+
+      @if (loggedUser(); as user) {
+        <button type="button" class="admin-account" (click)="openAccountMenu()" [attr.aria-label]="'Abrir menú de ' + user.userName">
+          <span class="admin-avatar">{{ userInitials() }}</span>
+          <span class="admin-account-text">
+            <strong>{{ user.userName }}</strong>
+            <small>{{ user.email }}</small>
+          </span>
+        </button>
       }
     </nav>
 
@@ -99,13 +66,18 @@
             }
 
             @if (isSuperAdmin()) {
-            <form class="compact-form" [formGroup]="shopForm" (ngSubmit)="createShop()">
-              <h2>Nueva barbería</h2>
-              <label><span>Nombre</span><input formControlName="name" /></label>
-              <label><span>Correo</span><input type="email" formControlName="email" /></label>
-              <label><span>Descripción</span><input formControlName="description" /></label>
-              <button type="submit" class="add-button">Crear barbería</button>
-            </form>
+            <section class="compact-form create-shop-panel" [class.expanded]="isCreateShopExpanded()">
+              <button type="button" class="create-shop-toggle" (click)="isCreateShopExpanded.update(value => !value)">
+                <h2>Nueva barbería</h2>
+                <span aria-hidden="true">{{ isCreateShopExpanded() ? '−' : '+' }}</span>
+              </button>
+              <form [formGroup]="shopForm" (ngSubmit)="createShop()">
+                <label><span>Nombre</span><input formControlName="name" /></label>
+                <label><span>Correo</span><input type="email" formControlName="email" /></label>
+                <label><span>Descripción</span><input formControlName="description" /></label>
+                <button type="submit" class="add-button">Crear barbería</button>
+              </form>
+            </section>
             }
           </aside>
 
@@ -139,8 +111,17 @@
                         <strong>Editar sucursal</strong>
                         <button type="button" class="card-close" (click)="cancelEditBranch()">×</button>
                       </div>
-                      <label><span>Dirección</span><input formControlName="address" /></label>
-                      <label><span>Ciudad</span><input formControlName="city" /></label>
+                      <div class="address-fields">
+                        <label><span>Calle/número</span><input formControlName="streetNumber" placeholder="72S" /></label>
+                        <span class="address-separator">#</span>
+                        <label><span>Bloque</span><input formControlName="addressBlock" placeholder="28D5" /></label>
+                        <span class="address-separator">-</span>
+                        <label><span>Final</span><input formControlName="addressSuffix" placeholder="65" /></label>
+                      </div>
+                      <div class="address-fields city-fields">
+                        <label><span>Ciudad</span><input formControlName="cityName" placeholder="Cali" /></label>
+                        <label><span>Municipio</span><input formControlName="municipality" placeholder="Valle del Cauca" /></label>
+                      </div>
                       <label><span>Teléfono</span><input formControlName="phoneNumber" /></label>
                       <label class="card-checkbox">
                         <input type="checkbox" formControlName="isMainBranch" />
@@ -165,22 +146,41 @@
                 }
               </div>
 
+              @if (selectedBranchId() !== null) {
+                <app-branch-management [branchId]="selectedBranchId()"></app-branch-management>
+              }
+
               @if (isSuperAdmin()) {
-              <form class="branch-form" [formGroup]="branchForm" (ngSubmit)="createBranch()">
-                <h2>Agregar sucursal</h2>
-                <label><span>Dirección</span><input formControlName="address" /></label>
-                <label><span>Ciudad</span><input formControlName="city" /></label>
+              <section class="branch-form create-branch-panel" [class.expanded]="isCreateBranchExpanded()">
+                <button type="button" class="create-branch-toggle" (click)="isCreateBranchExpanded.update(value => !value)">
+                  <h2>Agregar sucursal</h2>
+                  <span aria-hidden="true">{{ isCreateBranchExpanded() ? '−' : '+' }}</span>
+                </button>
+                <form [formGroup]="branchForm" (ngSubmit)="createBranch()">
+                <div class="address-fields">
+                  <label><span>Calle/número</span><input formControlName="streetNumber" placeholder="72S" /></label>
+                  <span class="address-separator">#</span>
+                  <label><span>Bloque</span><input formControlName="addressBlock" placeholder="28D5" /></label>
+                  <span class="address-separator">-</span>
+                  <label><span>Final</span><input formControlName="addressSuffix" placeholder="65" /></label>
+                </div>
+                <div class="address-fields city-fields">
+                  <label><span>Ciudad</span><input formControlName="cityName" placeholder="Cali" /></label>
+                  <label><span>Municipio</span><input formControlName="municipality" placeholder="Valle del Cauca" /></label>
+                </div>
                 <label><span>Teléfono</span><input formControlName="phoneNumber" /></label>
                 <label class="checkbox-row">
                   <input type="checkbox" formControlName="isMainBranch" />
                   <span>Usar como sucursal principal</span>
                 </label>
+                <div class="address-preview" aria-label="Vista previa de la dirección">
+                  <span>Vista previa</span>
+                  <strong>Calle {{ branchForm.controls.streetNumber.value || '72S' }} #{{ branchForm.controls.addressBlock.value || '28D5' }}-{{ branchForm.controls.addressSuffix.value || '65' }}</strong>
+                  <small>{{ branchForm.controls.cityName.value || 'Cali' }}, {{ branchForm.controls.municipality.value || 'Valle del Cauca' }}</small>
+                </div>
                 <button type="submit" class="add-button">Crear sucursal</button>
-              </form>
-              }
-
-              @if (selectedBranchId() !== null) {
-                <app-branch-management [branchId]="selectedBranchId()"></app-branch-management>
+                </form>
+              </section>
               }
             } @else {
               <div class="empty-state">
@@ -197,6 +197,17 @@
       }
     </section>
   </section>
+  @if (isAccountMenuOpen()) {
+    <app-menu
+      [user]="loggedUser()"
+      [adminMode]="true"
+      [isSuperAdmin]="isSuperAdmin()"
+      (closed)="closeAccountMenu()"
+      (loggedOut)="logout()"
+      (panelSelected)="selectAccountPanel($event)"
+      (profileSaved)="loggedUser.set($event)"
+    />
+  }
   @if (isProfileOpen()) {
     <div class="profile-backdrop" role="presentation" (click)="closeProfile()">
       <section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title" (click)="$event.stopPropagation()">

@@ -53,7 +53,7 @@
           </label>
           <button type="submit" class="add-button">Agregar barbero</button>
         </form>
-        <div class="management-list">
+        <div class="management-list scrollable-management-list">
           @if (barbers().length === 0) {
             <p class="muted">No hay barberos asignados a esta sucursal.</p>
           } @else {
@@ -89,23 +89,12 @@
           }
           <button type="submit" class="add-button">Crear corte</button>
         </form>
-        <div class="management-list">
+        <div class="management-list scrollable-management-list">
           @if (cuts().length === 0) {
             <p class="muted">No hay cortes registrados para esta sucursal.</p>
           } @else {
             @for (cut of cuts(); track cut.id) {
-              <article class="management-item" [class.editing]="editingCutId() === cut.id">
-                @if (editingCutId() === cut.id) {
-                  <form class="item-edit-form" [formGroup]="cutEditForm" (ngSubmit)="updateCut(cut)">
-                    <label><span>Nombre</span><input formControlName="name" /></label>
-                    <label><span>Descripción</span><textarea formControlName="description"></textarea></label>
-                    <label><span>Precio</span><input type="number" min="1" formControlName="price" /></label>
-                    <div class="item-actions">
-                      <button type="submit" class="save-button">Guardar</button>
-                      <button type="button" class="secondary-button" (click)="cancelEditCut()">Cancelar</button>
-                    </div>
-                  </form>
-                } @else {
+              <article class="management-item">
                 <div class="management-cut">
                   <div class="management-cut-image" [class.no-image]="!getCutImageUrl(cut.imageUrl)">
                     @if (getCutImageUrl(cut.imageUrl); as imageUrl) {
@@ -124,7 +113,6 @@
                   <button type="button" class="edit-button" (click)="startEditCut(cut)">Editar</button>
                   <button type="button" class="delete-button" (click)="deleteCut(cut)">Eliminar</button>
                 </div>
-                }
               </article>
             }
           }
@@ -153,34 +141,12 @@
           </div>
           <button type="submit" class="add-button">Crear horario</button>
         </form>
-        <div class="management-list">
+        <div class="management-list scrollable-management-list">
           @if (hours().length === 0) {
             <p class="muted">No hay horarios registrados para esta sucursal.</p>
           } @else {
             @for (item of hours(); track item.id) {
-              <article class="management-item" [class.editing]="editingHoursId() === item.id">
-                @if (editingHoursId() === item.id) {
-                  <form class="item-edit-form" [formGroup]="hoursEditForm" (ngSubmit)="updateHours(item)">
-                    <label>
-                      <span>Día</span>
-                      <select formControlName="dayOfWeek">
-                        @for (day of days; track day) {
-                          <option [value]="day">{{ dayLabels[day] }}</option>
-                        }
-                      </select>
-                    </label>
-                    <div class="time-grid">
-                      <label><span>Apertura</span><input type="time" formControlName="startTime" /></label>
-                      <label><span>Cierre</span><input type="time" formControlName="endTime" /></label>
-                      <label><span>Inicio de descanso</span><input type="time" formControlName="breakStartTime" /></label>
-                      <label><span>Fin de descanso</span><input type="time" formControlName="breakEndTime" /></label>
-                    </div>
-                    <div class="item-actions">
-                      <button type="submit" class="save-button">Guardar</button>
-                      <button type="button" class="secondary-button" (click)="cancelEditHours()">Cancelar</button>
-                    </div>
-                  </form>
-                } @else {
+              <article class="management-item">
                 <div>
                   <strong>{{ item.dayOfWeek }}</strong>
                   <span>{{ item.startTime }} - {{ item.endTime }}</span>
@@ -192,7 +158,6 @@
                   <button type="button" class="edit-button" (click)="startEditHours(item)">Editar</button>
                   <button type="button" class="delete-button" (click)="deleteHours(item)">Eliminar</button>
                 </div>
-                }
               </article>
             }
           }
@@ -200,7 +165,7 @@
       </div>
     }
     @if (activeTab() === 'reservations') {
-      <div class="management-list branch-reservations">
+      <div class="management-list scrollable-management-list branch-reservations">
         @if (reservations().length === 0) {
           <p class="muted">Esta sucursal todavía no tiene reservas.</p>
         } @else {
@@ -276,6 +241,57 @@
             <button type="submit" class="add-button" [disabled]="isCreatingBarber()">
               {{ isCreatingBarber() ? 'Creando...' : 'Crear usuario y barbero' }}
             </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (editingCutId() !== null) {
+    <div class="edit-modal-backdrop" role="presentation" (click)="cancelEditCut()">
+      <section class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-cut-title" (click)="$event.stopPropagation()">
+        <div class="edit-modal-heading">
+          <h2 id="edit-cut-title">Editar corte</h2>
+          <button type="button" aria-label="Cerrar" (click)="cancelEditCut()">×</button>
+        </div>
+        <form class="item-edit-form" [formGroup]="cutEditForm" (ngSubmit)="updateCut(cuts().find(c => c.id === editingCutId())!)">
+          <label><span>Nombre</span><input formControlName="name" /></label>
+          <label><span>Descripción</span><textarea formControlName="description"></textarea></label>
+          <label><span>Precio</span><input type="number" min="1" formControlName="price" /></label>
+          <div class="item-actions">
+            <button type="submit" class="save-button">Guardar</button>
+            <button type="button" class="secondary-button" (click)="cancelEditCut()">Cancelar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (editingHoursId() !== null) {
+    <div class="edit-modal-backdrop" role="presentation" (click)="cancelEditHours()">
+      <section class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-hours-title" (click)="$event.stopPropagation()">
+        <div class="edit-modal-heading">
+          <h2 id="edit-hours-title">Editar horario</h2>
+          <button type="button" aria-label="Cerrar" (click)="cancelEditHours()">×</button>
+        </div>
+        <form class="item-edit-form" [formGroup]="hoursEditForm" (ngSubmit)="updateHours(hours().find(h => h.id === editingHoursId())!)">
+          <label>
+            <span>Día</span>
+            <select formControlName="dayOfWeek">
+              @for (day of days; track day) {
+                <option [value]="day">{{ dayLabels[day] }}</option>
+              }
+            </select>
+          </label>
+          <div class="time-grid">
+            <label><span>Apertura</span><input type="time" formControlName="startTime" /></label>
+            <label><span>Cierre</span><input type="time" formControlName="endTime" /></label>
+            <label><span>Inicio de descanso</span><input type="time" formControlName="breakStartTime" /></label>
+            <label><span>Fin de descanso</span><input type="time" formControlName="breakEndTime" /></label>
+          </div>
+          <div class="item-actions">
+            <button type="submit" class="save-button">Guardar</button>
+            <button type="button" class="secondary-button" (click)="cancelEditHours()">Cancelar</button>
           </div>
         </form>
       </section>

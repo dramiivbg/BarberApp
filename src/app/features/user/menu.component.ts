@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UserResponse } from '../../core/models/api.model';
 import { User } from '../../core/services/user';
+import { Admin } from '../../core/services/admin';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -14,13 +15,17 @@ import Swal from 'sweetalert2';
 export class MenuComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly userApi = inject(User);
+  private readonly adminApi = inject(Admin);
 
   readonly user = input<UserResponse | null>(null);
   readonly nearbyCount = input(0);
+  readonly adminMode = input(false);
+  readonly isSuperAdmin = input(false);
   readonly closed = output<void>();
   readonly locationRequested = output<void>();
   readonly loggedOut = output<void>();
   readonly profileSaved = output<UserResponse>();
+  readonly panelSelected = output<'shops' | 'normal-users' | 'users' | 'assignments'>();
 
   readonly isSaving = signal(false);
   readonly profileForm = this.formBuilder.nonNullable.group({
@@ -69,13 +74,17 @@ export class MenuComponent {
     }
 
     this.isSaving.set(true);
-    this.userApi.update(user.id, {
+    const updateRequest = {
       userName: value.userName,
       email: value.email,
       phoneNumber: value.phoneNumber,
       password: value.password || null,
       confirmPassword: value.password ? value.confirmPassword : null,
-    }).subscribe({
+    };
+    const update$ = this.adminMode()
+      ? this.adminApi.update(user.id, updateRequest)
+      : this.userApi.update(user.id, updateRequest);
+    update$.subscribe({
       next: (updatedUser) => {
         this.isSaving.set(false);
         this.profileSaved.emit(updatedUser);

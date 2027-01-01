@@ -35,22 +35,22 @@
         <tbody>
           @for (user of filteredUsers(); track user.id) {
             <tr>
-              <td>
+              <td data-label="Usuario">
                 <div class="user-cell">
                   <span>{{ initials(user) }}</span>
                   <strong>{{ user.userName }}</strong>
                 </div>
               </td>
-              <td>
+              <td data-label="Contacto">
                 <div class="contact">
                   <strong>{{ user.email }}</strong>
                   <span>{{ user.phoneNumber || 'Sin teléfono' }}</span>
                 </div>
               </td>
-              <td>
+              <td data-label="Estado">
                 <span class="status" [class.active]="user.isActive">{{ user.isActive ? 'Activo' : 'Inactivo' }}</span>
               </td>
-              <td>
+              <td data-label="Acción">
                 <button type="button" [class.deactivate]="user.isActive" (click)="setUserStatus(user)">
                   {{ user.isActive ? 'Desactivar' : 'Activar' }}
                 </button>

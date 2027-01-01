@@ -190,6 +190,8 @@ export interface NearbyBranchResponse {
   city: string;
   phoneNumber: string;
   isMainBranch: boolean;
+  latitude: number;
+  longitude: number;
   distanceKm: number;
 }
 
